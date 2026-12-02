@@ -85,44 +85,56 @@
           <span id="game-hud-detail"></span>
           <span id="game-hud-status"></span>
         </div>
-        <div class="puzzle-panel thermal-puzzle" id="thermal-puzzle" hidden>
-          <p class="puzzle-objective">Warm node A, cool node B, bend each strip into its terminal, then close both circuit latches.</p>
-          <div class="thermal-board">
-            <section class="thermal-node thermal-node--a" aria-label="Thermal node A">
+        <section class="bimetallic-rig" aria-labelledby="rig-title">
+          <div class="rig-heading">
+            <div>
+              <p class="eyebrow"><span class="eyebrow__line"></span> THERMAL CONTROL</p>
+              <h3 id="rig-title">BIMETALLIC RIG</h3>
+            </div>
+            <p class="rig-instructions">Cycle each node through NEUTRAL, HOT, and COLD. The connected strips bend with the temperature difference.</p>
+          </div>
+          <div class="rig-board">
+            <section class="thermal-node" aria-label="Thermal node A">
               <span class="puzzle-label">NODE A</span>
               <strong class="node-temperature" id="node-a-temperature">NEUTRAL</strong>
-              <button class="puzzle-button" type="button" data-thermal-node="a">CYCLE TEMPERATURE</button>
+              <button class="puzzle-button" type="button" data-thermal-node="a">CYCLE NODE A</button>
             </section>
-            <section class="thermal-node thermal-node--b" aria-label="Thermal node B">
+            <div class="rig-connections" aria-hidden="true">
+              <span class="rig-wire rig-wire--upper"></span>
+              <span class="rig-wire rig-wire--lower"></span>
+            </div>
+            <section class="thermal-node" aria-label="Thermal node B">
               <span class="puzzle-label">NODE B</span>
               <strong class="node-temperature" id="node-b-temperature">NEUTRAL</strong>
-              <button class="puzzle-button" type="button" data-thermal-node="b">CYCLE TEMPERATURE</button>
+              <button class="puzzle-button" type="button" data-thermal-node="b">CYCLE NODE B</button>
             </section>
-            <div class="thermal-strip thermal-strip--one" id="thermal-strip-one">
-              <span class="strip-terminal"></span>
-              <span class="strip-blade"></span>
-              <span class="strip-terminal"></span>
+            <div class="rig-strip rig-strip--one" id="thermal-strip-one">
+              <span class="rig-strip__terminal"></span>
+              <span class="rig-strip__blade"></span>
+              <span class="rig-strip__terminal"></span>
+              <strong id="strip-one-angle">STRIP 01 · 0°</strong>
             </div>
-            <div class="thermal-strip thermal-strip--two" id="thermal-strip-two">
-              <span class="strip-terminal"></span>
-              <span class="strip-blade"></span>
-              <span class="strip-terminal"></span>
+            <div class="rig-strip rig-strip--two" id="thermal-strip-two">
+              <span class="rig-strip__terminal"></span>
+              <span class="rig-strip__blade"></span>
+              <span class="rig-strip__terminal"></span>
+              <strong id="strip-two-angle">STRIP 02 · 0°</strong>
             </div>
           </div>
+          <p class="rig-feedback" id="rig-feedback" aria-live="polite">Rig idle. Set Node A HOT and Node B COLD to bend both strips to their marked positions.</p>
+        </section>
+        <div class="puzzle-panel thermal-puzzle" id="thermal-puzzle" hidden>
+          <p class="puzzle-objective">Use the thermal rig to align both metal strips, then close the matching circuit latches.</p>
           <div class="strip-controls">
             <section class="strip-control">
-              <p><span>STRIP 01</span><strong id="strip-one-angle">BEND 0°</strong></p>
+              <p><span>STRIP 01</span><strong>TERMINAL +30°</strong></p>
               <div>
-                <button class="puzzle-button" type="button" data-bend="one" data-step="-1">BEND −</button>
-                <button class="puzzle-button" type="button" data-bend="one" data-step="1">BEND +</button>
                 <button class="latch-button" type="button" data-latch="one" aria-pressed="false">LATCH OPEN</button>
               </div>
             </section>
             <section class="strip-control">
-              <p><span>STRIP 02</span><strong id="strip-two-angle">BEND 0°</strong></p>
+              <p><span>STRIP 02</span><strong>TERMINAL −30°</strong></p>
               <div>
-                <button class="puzzle-button" type="button" data-bend="two" data-step="-1">BEND −</button>
-                <button class="puzzle-button" type="button" data-bend="two" data-step="1">BEND +</button>
                 <button class="latch-button" type="button" data-latch="two" aria-pressed="false">LATCH OPEN</button>
               </div>
             </section>
@@ -130,11 +142,12 @@
           <p class="puzzle-status" id="thermal-status" aria-live="polite">Circuit unpowered. Set the two thermal nodes to begin.</p>
         </div>
         <div class="puzzle-panel ballast-puzzle" id="ballast-puzzle" hidden>
-          <p class="puzzle-objective">Flood ballast to descend during the HOT opening. Vent before the COLD compression reaches the chamber.</p>
+          <p class="puzzle-objective">Flood ballast to reach the chamber lock window, then vent as the moving crush-depth line descends through the cold compression cycle.</p>
           <div class="ballast-hud">
             <span>TEMPERATURE <strong id="ballast-temperature">HOT · OPENING</strong></span>
             <span>SAFE CRUSH DEPTH <strong id="crush-depth">7,200 M</strong></span>
             <span>CYCLES <strong id="cycle-count">0 / 2</strong></span>
+            <span>THRUSTER WINDOW <strong id="thruster-window-label">OFFLINE</strong></span>
           </div>
           <div class="ballast-gauge" id="ballast-gauge" aria-label="Chamber depth gauge">
             <span class="gauge-label gauge-label--top">5,600 M</span>
@@ -143,10 +156,20 @@
             <div class="crush-band" id="crush-band"><span>CRUSH ZONE</span></div>
             <div class="chamber-marker" id="chamber-marker"><span id="chamber-depth-label">6,000 M</span></div>
           </div>
+          <div class="thruster-timing" aria-label="Thruster firing window">
+            <span>THRUSTER TIMING</span>
+            <div class="thruster-timing__track">
+              <span id="thruster-window-meter"></span>
+            </div>
+            <strong id="thruster-countdown">WAIT FOR WINDOW</strong>
+          </div>
           <div class="ballast-controls">
             <button class="puzzle-button" id="ballast-flood" type="button">FLOOD BALLAST <span>DESCEND +200 M</span></button>
             <button class="puzzle-button" id="ballast-vent" type="button">VENT BALLAST <span>RISE −200 M</span></button>
             <button class="latch-button" id="chamber-lock" type="button">LOCK CHAMBER</button>
+            <button class="latch-button thruster-button" id="thruster-fire" type="button" disabled>
+              FIRE THRUSTERS
+            </button>
           </div>
           <p class="puzzle-status" id="ballast-status" aria-live="polite">Reach 6,600 m during the HOT phase and lock the chamber.</p>
         </div>
