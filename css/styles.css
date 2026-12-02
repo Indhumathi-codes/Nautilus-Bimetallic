@@ -1742,6 +1742,18 @@ h2 span {
   }
 }
 
+.screen-exiting {
+  pointer-events: none;
+  animation: screen-depart 240ms ease both !important;
+}
+
+@keyframes screen-depart {
+  to {
+    transform: translateY(-7px);
+    opacity: 0;
+  }
+}
+
 @media (max-width: 560px) {
   .abyss {
     padding: 23px 22px 19px;
@@ -1862,5 +1874,9 @@ h2 span {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .screen-exiting {
+    animation-duration: 0.01ms !important;
   }
 }

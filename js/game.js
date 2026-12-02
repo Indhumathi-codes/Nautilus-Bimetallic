@@ -107,6 +107,40 @@ const sound = {
 let activeLevel = null;
 let thermalComplete = false;
 let ballastComplete = false;
+let navigationTransition = false;
+
+function fadeOutScreen(screen) {
+  screen.classList.remove("screen-exiting");
+  void screen.offsetWidth;
+  screen.classList.add("screen-exiting");
+  return new Promise((resolve) => {
+    let timeoutId;
+    const finish = (event) => {
+      if (event && (event.target !== screen || event.animationName !== "screen-depart")) return;
+      window.clearTimeout(timeoutId);
+      screen.removeEventListener("animationend", finish);
+      resolve();
+    };
+    screen.addEventListener("animationend", finish);
+    timeoutId = window.setTimeout(finish, 320);
+  });
+}
+
+async function transitionScreens(current, next, prepare = () => {}) {
+  if (navigationTransition) return false;
+  navigationTransition = true;
+  try {
+    await fadeOutScreen(current);
+    current.hidden = true;
+    current.classList.remove("screen-exiting");
+    prepare();
+    next.classList.remove("screen-exiting");
+    next.hidden = false;
+    return true;
+  } finally {
+    navigationTransition = false;
+  }
+}
 
 function stopBallastCycle() {
   if (ballast.animationFrame !== null) {
@@ -283,47 +317,50 @@ function startAmbientCycle() {
   }, ambient.interval);
 }
 
-function showLevelSelect() {
-  stopBallastCycle();
-  stopAmbientCycle();
+async function showLevelSelect() {
+  if (navigationTransition) return;
+  const transitioned = await transitionScreens(gameScreen, levelSelect, () => {
+    stopBallastCycle();
+    stopAmbientCycle();
+    thermalPuzzle.hidden = true;
+    ballastPuzzle.hidden = true;
+  });
+  if (!transitioned) return;
   intro.hidden = true;
-  gameScreen.hidden = true;
   updateAmbientAudio();
-  thermalPuzzle.hidden = true;
-  ballastPuzzle.hidden = true;
-  levelSelect.hidden = false;
   (activeLevel?.card ?? levelCards[0]).focus();
 }
 
-function launchLevel(card) {
+async function launchLevel(card) {
   const levelNumber = Number(card.dataset.level);
-  if (levelNumber !== 1 && levelNumber !== 2) return;
+  if ((levelNumber !== 1 && levelNumber !== 2) || navigationTransition) return;
 
-  stopBallastCycle();
-  stopAmbientCycle();
-  activeLevel = { number: levelNumber, card };
-  thermalComplete = false;
-  ballastComplete = false;
-  levelCards.forEach((levelCard) => {
-    levelCard.setAttribute("aria-pressed", String(levelCard === card));
+  const transitioned = await transitionScreens(levelSelect, gameScreen, () => {
+    stopBallastCycle();
+    stopAmbientCycle();
+    activeLevel = { number: levelNumber, card };
+    thermalComplete = false;
+    ballastComplete = false;
+    levelCards.forEach((levelCard) => {
+      levelCard.setAttribute("aria-pressed", String(levelCard === card));
+    });
+
+    gameTitle.textContent = levelNumber === 1 ? "THE TWILIGHT SHELF" : "THE ABYSSAL TRENCH";
+    gameLevelLabel.textContent = `LEVEL ${String(levelNumber).padStart(2, "0")}`;
+    thermalPuzzle.hidden = levelNumber !== 1;
+    ballastPuzzle.hidden = levelNumber !== 2;
+    bimetallicRig.hidden = levelNumber !== 1;
+    updateAmbientAudio();
+    resetRig(levelNumber);
+
+    if (levelNumber === 1) {
+      resetThermalPuzzle();
+      startAmbientCycle();
+    } else {
+      resetBallastPuzzle();
+    }
   });
-
-  gameTitle.textContent = levelNumber === 1 ? "THE TWILIGHT SHELF" : "THE ABYSSAL TRENCH";
-  gameLevelLabel.textContent = `LEVEL ${String(levelNumber).padStart(2, "0")}`;
-  thermalPuzzle.hidden = levelNumber !== 1;
-  ballastPuzzle.hidden = levelNumber !== 2;
-  bimetallicRig.hidden = levelNumber !== 1;
-  gameScreen.hidden = false;
-  updateAmbientAudio();
-  resetRig(levelNumber);
-
-  if (levelNumber === 1) {
-    resetThermalPuzzle();
-    startAmbientCycle();
-  } else {
-    resetBallastPuzzle();
-  }
-  gameplayBackButton.focus();
+  if (transitioned) gameplayBackButton.focus();
 }
 
 function resetRig(levelNumber) {
@@ -791,16 +828,14 @@ function fireThrusters() {
   finishBallastCycle(`SUCCESS — thrusters fired at ${firedAtDepth.toLocaleString()} m inside the crush window.`);
 }
 
-startButton.addEventListener("click", () => {
-  intro.hidden = true;
-  levelSelect.hidden = false;
-  levelCards[0].focus();
+startButton.addEventListener("click", async () => {
+  const transitioned = await transitionScreens(intro, levelSelect);
+  if (transitioned) levelCards[0].focus();
 });
 
-titleBackButton.addEventListener("click", () => {
-  levelSelect.hidden = true;
-  intro.hidden = false;
-  startButton.focus();
+titleBackButton.addEventListener("click", async () => {
+  const transitioned = await transitionScreens(levelSelect, intro);
+  if (transitioned) startButton.focus();
 });
 
 gameplayBackButton.addEventListener("click", showLevelSelect);
