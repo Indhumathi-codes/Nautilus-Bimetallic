@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#04151b">
+    <meta
+      name="description"
+      content="Descend into the dark. Discover the depths in Nautilus Bimetallic."
+    >
+    <title>Nautilus Bimetallic — Into the Abyss</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/game.js" defer></script>
+  </head>
+  <body>
+    <main class="abyss">
+      <div class="ocean-glow" aria-hidden="true"></div>
+      <div class="particles particles--one" aria-hidden="true"></div>
+      <div class="particles particles--two" aria-hidden="true"></div>
+      <div class="seafloor" aria-hidden="true">
+        <span class="ridge ridge--left"></span>
+        <span class="ridge ridge--center"></span>
+        <span class="ridge ridge--right"></span>
+      </div>
+
+      <header class="topbar">
+        <a class="wordmark" href="#" aria-label="Nautilus Bimetallic home">
+          <span class="wordmark__icon" aria-hidden="true">N</span>
+          <span>NAUTILUS <span class="wordmark__accent">BI-METALLIC</span></span>
+        </a>
+        <span class="depth-readout"><span class="signal-dot"></span> SIGNAL: FAINT</span>
+      </header>
+
+      <section class="intro" id="intro" aria-labelledby="game-title">
+        <p class="eyebrow"><span class="eyebrow__line"></span> AN ABYSSAL EXPEDITION</p>
+        <h1 id="game-title">NAUTILUS<br><span>BIMETALLIC</span></h1>
+        <p class="intro__copy">
+          Far below the reach of sunlight, something is waiting.
+          Take the submersible down and discover what the abyss has kept.
+        </p>
+        <button class="start-button" id="start-button" type="button">
+          <span>START GAME</span>
+          <span class="start-button__arrow" aria-hidden="true">→</span>
+        </button>
+        <p class="intro__note">TWO DESCENTS. ONE UNCHARTED WORLD.</p>
+      </section>
+
+      <section class="level-select" id="level-select" aria-labelledby="levels-title" hidden>
+        <p class="eyebrow"><span class="eyebrow__line"></span> EXPEDITION LOG</p>
+        <h2 id="levels-title">CHOOSE YOUR <span>DESCENT</span></h2>
+        <p class="level-select__copy">Two sectors lie below. Choose a route to continue.</p>
+        <div class="level-list" aria-label="Available levels">
+          <article class="level-card">
+            <span class="level-card__number">01</span>
+            <div>
+              <h3>THE TWILIGHT SHELF</h3>
+              <p>Where the last traces of light fade away.</p>
+            </div>
+            <span class="level-card__depth">1,200 M</span>
+          </article>
+          <article class="level-card">
+            <span class="level-card__number">02</span>
+            <div>
+              <h3>THE ABYSSAL TRENCH</h3>
+              <p>Beyond the mapped edge of the ocean floor.</p>
+            </div>
+            <span class="level-card__depth">6,000 M</span>
+          </article>
+        </div>
+        <button class="back-button" id="back-button" type="button">← BACK</button>
+      </section>
+
+      <footer class="footer">
+        <span>THE DEEP IS NEVER SILENT</span>
+        <span class="footer__coordinates">34° 12′ S &nbsp; / &nbsp; 128° 04′ W</span>
+      </footer>
+    </main>
+  </body>
+</html>
