@@ -4,6 +4,7 @@ const gameScreen = document.querySelector("#game-screen");
 const startButton = document.querySelector("#start-button");
 const titleBackButton = document.querySelector("#back-button");
 const gameplayBackButton = document.querySelector("#gameplay-back");
+const soundToggle = document.querySelector("#sound-toggle");
 const levelCards = [...document.querySelectorAll(".level-card")];
 const gameTitle = document.querySelector("#gameplay-title");
 const gameLevelLabel = document.querySelector("#game-level-label");
@@ -94,6 +95,14 @@ const ballastCycleTiming = {
   hotDuration: 8000,
   coldDuration: 8000,
 };
+const sound = {
+  enabled: false,
+  started: false,
+  startPromise: null,
+  context: null,
+  output: null,
+  ambience: null,
+};
 
 let activeLevel = null;
 let thermalComplete = false;
@@ -115,6 +124,145 @@ function stopAmbientCycle() {
     window.clearInterval(ambient.timer);
     ambient.timer = null;
   }
+}
+
+function initializeSound() {
+  if (sound.context) return true;
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) {
+    soundToggle.disabled = true;
+    soundToggle.title = "Sound is not supported by this browser";
+    soundToggle.setAttribute("aria-label", "Sound is not supported by this browser");
+    return false;
+  }
+
+  const context = new AudioContextConstructor();
+  const output = context.createGain();
+  output.gain.value = 0.55;
+  output.connect(context.destination);
+
+  const ambience = context.createGain();
+  ambience.gain.value = 0;
+  ambience.connect(output);
+
+  for (const [frequency, volume] of [[78, 0.1], [116, 0.035]]) {
+    const oscillator = context.createOscillator();
+    const voice = context.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.value = frequency;
+    voice.gain.value = volume;
+    oscillator.connect(voice);
+    voice.connect(ambience);
+    oscillator.start();
+  }
+
+  const noiseBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+  const noiseData = noiseBuffer.getChannelData(0);
+  for (let index = 0; index < noiseData.length; index += 1) {
+    noiseData[index] = (Math.random() * 2 - 1) * 0.5;
+  }
+  const noiseSource = context.createBufferSource();
+  const lowPass = context.createBiquadFilter();
+  const noiseGain = context.createGain();
+  const currentOscillator = context.createOscillator();
+  const currentDepth = context.createGain();
+  noiseSource.buffer = noiseBuffer;
+  noiseSource.loop = true;
+  lowPass.type = "lowpass";
+  lowPass.frequency.value = 360;
+  lowPass.Q.value = 0.55;
+  noiseGain.gain.value = 0.32;
+  currentOscillator.type = "sine";
+  currentOscillator.frequency.value = 0.075;
+  currentDepth.gain.value = 110;
+  noiseSource.connect(lowPass);
+  lowPass.connect(noiseGain);
+  noiseGain.connect(ambience);
+  currentOscillator.connect(currentDepth);
+  currentDepth.connect(lowPass.frequency);
+  currentOscillator.start();
+  noiseSource.start();
+
+  sound.context = context;
+  sound.output = output;
+  sound.ambience = ambience;
+  return true;
+}
+
+function playButtonSound() {
+  if (!sound.enabled || !sound.context || sound.context.state !== "running") return;
+  const context = sound.context;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  const now = context.currentTime;
+  oscillator.type = "sine";
+  oscillator.frequency.setValueAtTime(740, now);
+  oscillator.frequency.exponentialRampToValueAtTime(460, now + 0.075);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.045, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+  oscillator.connect(gain);
+  gain.connect(sound.output);
+  oscillator.start(now);
+  oscillator.stop(now + 0.095);
+}
+
+function updateAmbientAudio() {
+  if (!sound.started || !sound.context || !sound.ambience) return;
+  const targetVolume = sound.enabled && !gameScreen.hidden ? 0.62 : 0;
+  sound.ambience.gain.setTargetAtTime(targetVolume, sound.context.currentTime, 0.8);
+}
+
+async function toggleSound() {
+  const wasEnabled = sound.enabled;
+  if (!sound.started) {
+    await startSound();
+  } else if (sound.enabled) {
+    sound.enabled = false;
+    updateAmbientAudio();
+  } else {
+    await startSound();
+  }
+
+  updateSoundControl();
+  if (!wasEnabled && sound.enabled) playButtonSound();
+}
+
+async function startSound() {
+  if (sound.startPromise) return sound.startPromise;
+
+  sound.startPromise = (async () => {
+    try {
+      if (!initializeSound()) return false;
+      await sound.context.resume();
+      if (sound.context.state !== "running") {
+        throw new Error(`Audio context is ${sound.context.state} after resume.`);
+      }
+      sound.started = true;
+      sound.enabled = true;
+      updateAmbientAudio();
+      updateSoundControl();
+      return true;
+    } catch (error) {
+      console.error("Unable to start game audio.", error);
+      soundToggle.title = "Unable to enable sound — check browser audio settings";
+      soundToggle.setAttribute("aria-label", "Unable to enable sound; check browser audio settings");
+      return false;
+    } finally {
+      sound.startPromise = null;
+    }
+  })();
+
+  return sound.startPromise;
+}
+
+function updateSoundControl() {
+  soundToggle.setAttribute("aria-pressed", String(sound.enabled));
+  soundToggle.setAttribute(
+    "aria-label",
+    sound.enabled ? "Mute ambient and interface sounds" : "Enable ambient and interface sounds",
+  );
+  soundToggle.title = sound.enabled ? "Sound on — mute sound" : "Sound off — enable sound";
 }
 
 function setAmbientPhase(phase) {
@@ -140,6 +288,7 @@ function showLevelSelect() {
   stopAmbientCycle();
   intro.hidden = true;
   gameScreen.hidden = true;
+  updateAmbientAudio();
   thermalPuzzle.hidden = true;
   ballastPuzzle.hidden = true;
   levelSelect.hidden = false;
@@ -165,6 +314,7 @@ function launchLevel(card) {
   ballastPuzzle.hidden = levelNumber !== 2;
   bimetallicRig.hidden = levelNumber !== 1;
   gameScreen.hidden = false;
+  updateAmbientAudio();
   resetRig(levelNumber);
 
   if (levelNumber === 1) {
@@ -713,6 +863,9 @@ document.querySelectorAll("[data-latch]").forEach((button) => {
 
 document.querySelector("#ballast-flood").addEventListener("click", () => moveBallast(1));
 document.querySelector("#ballast-vent").addEventListener("click", () => moveBallast(-1));
+soundToggle.addEventListener("click", () => {
+  void toggleSound();
+});
 document.querySelector("#chamber-lock").addEventListener("click", () => {
   if (ballastComplete) return;
   if (ballast.phase !== "hot" || ballast.chamberLocked) {
@@ -735,6 +888,19 @@ document.querySelector("#chamber-lock").addEventListener("click", () => {
   renderBallast();
 });
 thrusterFireButton.addEventListener("click", fireThrusters);
+
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const control = event.target.closest("button, a, [role='button']");
+  if (!control || control === soundToggle || control.matches(":disabled")) return;
+  if (!sound.started || (sound.enabled && sound.context && sound.context.state !== "running")) {
+    void startSound().then((started) => {
+      if (started && sound.enabled) playButtonSound();
+    });
+    return;
+  }
+  playButtonSound();
+}, true);
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !gameScreen.hidden) showLevelSelect();
