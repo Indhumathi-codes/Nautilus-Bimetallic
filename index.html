@@ -162,6 +162,11 @@
             <span>CYCLES <strong id="cycle-count">0 / 2</strong></span>
             <span>THRUSTER WINDOW <strong id="thruster-window-label">OFFLINE</strong></span>
           </div>
+          <div class="chamber-depth-readout" id="chamber-depth-readout" data-motion="steady" aria-live="polite">
+            <span>CURRENT CHAMBER DEPTH</span>
+            <strong id="chamber-depth-current">6,000 M</strong>
+            <span class="depth-motion-label" id="depth-motion-label">HOLDING DEPTH</span>
+          </div>
           <div class="ballast-gauge" id="ballast-gauge" aria-label="Chamber depth gauge">
             <span class="gauge-label gauge-label--top">5,600 M</span>
             <span class="gauge-label gauge-label--bottom">7,600 M</span>
@@ -177,8 +182,8 @@
             <strong id="thruster-countdown">WAIT FOR WINDOW</strong>
           </div>
           <div class="ballast-controls">
-            <button class="puzzle-button" id="ballast-flood" type="button">FLOOD BALLAST <span>DESCEND +200 M</span></button>
-            <button class="puzzle-button" id="ballast-vent" type="button">VENT BALLAST <span>RISE −200 M</span></button>
+            <button class="puzzle-button ballast-action ballast-action--flood" id="ballast-flood" type="button"><span class="ballast-action__arrow" aria-hidden="true">↓</span> FLOOD BALLAST <span>DESCEND +200 M</span></button>
+            <button class="puzzle-button ballast-action ballast-action--vent" id="ballast-vent" type="button"><span class="ballast-action__arrow" aria-hidden="true">↑</span> VENT BALLAST <span>RISE −200 M</span></button>
             <button class="latch-button" id="chamber-lock" type="button">LOCK CHAMBER</button>
             <button class="latch-button thruster-button" id="thruster-fire" type="button" disabled>
               FIRE THRUSTERS

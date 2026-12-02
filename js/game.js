@@ -73,6 +73,7 @@ const ballast = {
   hull: 100,
   cycles: 0,
   phase: "hot",
+  depthMotion: "steady",
   phaseStartedAt: 0,
   animationFrame: null,
   hotTimer: null,
@@ -323,6 +324,7 @@ function updateThermalStatus(message = "", outcome = "neutral") {
 
 function resetBallastPuzzle() {
   ballast.depth = 6000;
+  ballast.depthMotion = "steady";
   ballast.crushDepth = 7400;
   ballast.hull = 100;
   ballast.cycles = 0;
@@ -370,6 +372,16 @@ function renderBallast() {
     : 0;
   thrusterWindowMeter.style.width = `${timingPercent}%`;
   document.querySelector("#chamber-depth-label").textContent = `${ballast.depth.toLocaleString()} M`;
+  document.querySelector("#chamber-depth-current").textContent = `${ballast.depth.toLocaleString()} M`;
+  document.querySelector("#chamber-depth-readout").dataset.motion = ballast.depthMotion;
+  document.querySelector("#chamber-marker").dataset.motion = ballast.depthMotion;
+  document.querySelector("#depth-motion-label").textContent = ballast.depthMotion === "descending"
+    ? "DESCENDING · FLOODING"
+    : ballast.depthMotion === "ascending"
+      ? "ASCENDING · VENTING"
+      : "HOLDING DEPTH";
+  document.querySelector("#ballast-flood").dataset.actionState = ballast.depthMotion === "descending" ? "recent" : "idle";
+  document.querySelector("#ballast-vent").dataset.actionState = ballast.depthMotion === "ascending" ? "recent" : "idle";
   document.querySelector("#chamber-marker").style.setProperty(
     "--depth-position",
     `${Math.min(100, Math.max(0, depthPosition))}%`,
@@ -396,7 +408,13 @@ function moveBallast(direction) {
     setBallastStatus("Ballast controls locked. Set Node A HOT and Node B COLD to engage both bimetallic chamber strips.", "failure");
     return;
   }
+  const previousDepth = ballast.depth;
   ballast.depth = Math.min(7400, Math.max(5600, ballast.depth + direction * 200));
+  ballast.depthMotion = ballast.depth === previousDepth
+    ? "steady"
+    : direction > 0
+      ? "descending"
+      : "ascending";
   renderBallast();
 
   if (ballast.phase === "hot") {

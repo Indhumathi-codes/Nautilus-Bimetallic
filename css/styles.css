@@ -1011,6 +1011,66 @@ h2 span {
   color: #748d88;
 }
 
+.chamber-depth-readout {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px 12px;
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  border: 1px solid rgb(135 177 169 / 30%);
+  background: linear-gradient(90deg, rgb(117 216 198 / 7%), rgb(4 17 22 / 72%));
+  transition: border-color 280ms ease, background 280ms ease, box-shadow 280ms ease;
+}
+
+.chamber-depth-readout > span:first-child {
+  color: #9ab0aa;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+}
+
+.chamber-depth-readout > strong {
+  grid-row: span 2;
+  color: #f0d99c;
+  font-family: var(--mono);
+  font-size: clamp(18px, 3vw, 23px);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 12px rgb(231 195 119 / 22%);
+  transition: color 260ms ease, text-shadow 260ms ease;
+}
+
+.depth-motion-label {
+  color: #91aaa4;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  transition: color 220ms ease;
+}
+
+.chamber-depth-readout[data-motion="descending"] {
+  border-color: rgb(228 163 111 / 58%);
+  background: linear-gradient(90deg, rgb(223 132 78 / 12%), rgb(4 17 22 / 76%));
+  box-shadow: inset 3px 0 #e4a36f;
+}
+
+.chamber-depth-readout[data-motion="descending"] > strong,
+.chamber-depth-readout[data-motion="descending"] .depth-motion-label {
+  color: #f0ad79;
+}
+
+.chamber-depth-readout[data-motion="ascending"] {
+  border-color: rgb(131 203 210 / 58%);
+  background: linear-gradient(90deg, rgb(87 189 208 / 12%), rgb(4 17 22 / 76%));
+  box-shadow: inset 3px 0 #83cbd2;
+}
+
+.chamber-depth-readout[data-motion="ascending"] > strong,
+.chamber-depth-readout[data-motion="ascending"] .depth-motion-label {
+  color: #8bd1da;
+}
+
 .ballast-gauge {
   position: relative;
   height: 190px;
@@ -1082,6 +1142,7 @@ h2 span {
   width: 86%;
   align-items: center;
   transform: translateY(-50%);
+  transition: top 520ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
 .chamber-marker::before {
@@ -1092,13 +1153,41 @@ h2 span {
   background: #132d2e;
   box-shadow: 0 0 12px rgb(231 195 119 / 55%);
   content: "";
+  transition: border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease;
 }
 
 .chamber-marker span {
   margin-left: 8px;
+  padding: 4px 7px;
+  border: 1px solid rgb(231 195 119 / 48%);
+  background: rgb(4 17 22 / 88%);
   color: #f0d99c;
   font-family: var(--mono);
   font-size: 9px;
+  text-shadow: 0 0 8px rgb(231 195 119 / 24%);
+  transition: border-color 260ms ease, color 260ms ease, box-shadow 260ms ease;
+}
+
+.ballast-gauge:has(.chamber-marker[data-motion="descending"]) .chamber-marker::before {
+  border-color: #e4a36f;
+  background: #4a3027;
+  box-shadow: 0 0 16px rgb(228 163 111 / 78%);
+}
+
+.ballast-gauge:has(.chamber-marker[data-motion="descending"]) .chamber-marker span {
+  border-color: rgb(228 163 111 / 65%);
+  color: #f0ad79;
+}
+
+.ballast-gauge:has(.chamber-marker[data-motion="ascending"]) .chamber-marker::before {
+  border-color: #83cbd2;
+  background: #173c43;
+  box-shadow: 0 0 16px rgb(87 189 208 / 78%);
+}
+
+.ballast-gauge:has(.chamber-marker[data-motion="ascending"]) .chamber-marker span {
+  border-color: rgb(131 203 210 / 65%);
+  color: #8bd1da;
 }
 
 .ballast-controls {
@@ -1106,6 +1195,65 @@ h2 span {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 14px;
+}
+
+.ballast-action {
+  position: relative;
+  overflow: hidden;
+  transition: border-color 220ms ease, background-color 220ms ease, color 220ms ease, box-shadow 220ms ease, transform 180ms ease;
+}
+
+.ballast-action__arrow {
+  display: inline-block;
+  margin-right: 7px;
+  transition: transform 220ms ease;
+}
+
+.ballast-action--flood .ballast-action__arrow {
+  color: #e4a36f;
+}
+
+.ballast-action--vent .ballast-action__arrow {
+  color: #83cbd2;
+}
+
+.ballast-action--flood[data-action-state="recent"] {
+  border-color: #e4a36f;
+  background: rgb(223 132 78 / 14%);
+  box-shadow: inset 0 0 16px rgb(223 132 78 / 9%), 0 0 10px rgb(223 132 78 / 12%);
+  transform: translateY(-1px);
+}
+
+.ballast-action--flood[data-action-state="recent"] .ballast-action__arrow {
+  transform: translateY(2px);
+}
+
+.ballast-action--vent[data-action-state="recent"] {
+  border-color: #83cbd2;
+  background: rgb(87 189 208 / 13%);
+  box-shadow: inset 0 0 16px rgb(87 189 208 / 8%), 0 0 10px rgb(87 189 208 / 12%);
+  transform: translateY(-1px);
+}
+
+.ballast-action--vent[data-action-state="recent"] .ballast-action__arrow {
+  transform: translateY(-2px);
+}
+
+.ballast-action:disabled {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chamber-depth-readout,
+  .chamber-depth-readout > strong,
+  .depth-motion-label,
+  .chamber-marker,
+  .chamber-marker::before,
+  .chamber-marker span,
+  .ballast-action,
+  .ballast-action__arrow {
+    transition-duration: 0.01ms;
+  }
 }
 
 .ballast-controls .puzzle-button {
