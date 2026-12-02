@@ -620,23 +620,29 @@ function renderBallast() {
     ? "open"
     : ballast.phase !== "cold"
       ? "offline"
-      : approachDepth > ballastGauge.thrusterWindowStart
-        ? "approaching"
-        : "passed";
+      : !ballast.chamberLocked
+        ? "unlocked"
+        : approachDepth > ballastGauge.thrusterWindowStart
+          ? "approaching"
+          : "passed";
   thrusterWindowLabel.textContent = ballast.thrusterWindowOpen
     ? "OPEN · FIRE NOW"
     : windowState === "approaching"
       ? "APPROACHING"
       : windowState === "passed"
         ? "WINDOW PASSED"
-        : "OFFLINE";
+        : windowState === "unlocked"
+          ? "LOCK REQUIRED"
+          : "OFFLINE";
   thrusterCountdown.textContent = ballast.thrusterWindowOpen
     ? "WINDOW OPEN · FIRE NOW"
     : windowState === "approaching"
       ? "CRUSH LINE APPROACHING"
       : windowState === "passed"
         ? "WINDOW PASSED"
-        : "WAIT FOR WINDOW";
+        : windowState === "unlocked"
+          ? "NO CHAMBER LOCKED"
+          : "WAIT FOR WINDOW";
   thrusterWindowTrack.dataset.state = windowState;
   thrusterWindowTrack.setAttribute("aria-valuenow", String(Math.round(timingPercent)));
   thrusterWindowTrack.setAttribute(
@@ -647,7 +653,9 @@ function renderBallast() {
         ? "Thruster window approaching"
         : windowState === "passed"
           ? "Thruster window passed"
-          : "Waiting for thruster window"}; crush gap ${Math.max(0, approachDepth).toLocaleString()} m`,
+          : windowState === "unlocked"
+            ? "No chamber locked; no thruster window"
+            : "Waiting for thruster window"}; crush gap ${Math.max(0, approachDepth).toLocaleString()} m`,
   );
   thrusterWindowMeter.style.width = `${timingPercent}%`;
   document.querySelector("#chamber-depth-label").textContent = `${ballast.depth.toLocaleString()} M`;
@@ -684,6 +692,7 @@ function renderBallast() {
 
 function isThrusterWindowOpen(approachDepth) {
   return ballast.phase === "cold"
+    && ballast.chamberLocked
     && approachDepth <= ballastGauge.thrusterWindowStart
     && approachDepth > ballastGauge.thrusterWindowEnd;
 }
@@ -728,7 +737,10 @@ function moveBallast(direction) {
     return;
   }
   const previousDepth = ballast.depth;
-  ballast.depth = Math.min(7400, Math.max(5600, ballast.depth + direction * 200));
+  ballast.depth = Math.min(
+    ballastGauge.maximum,
+    Math.max(ballastGauge.minimum, ballast.depth + direction * 200),
+  );
   ballast.depthMotion = ballast.depth === previousDepth
     ? "steady"
     : direction > 0
@@ -825,14 +837,8 @@ function updateColdCompression() {
   const progress = Math.min(1, elapsed / cycleDuration);
   ballast.crushDepth = Math.round(7400 - progress * 1300);
   renderBallast();
-  const gauge = document.querySelector("#ballast-gauge");
-  const chamberMarker = document.querySelector("#chamber-marker");
-  const gaugeHeight = gauge.clientHeight;
-  const chamberPosition = (depthToGaugePercent(ballast.depth) / 100) * gaugeHeight;
-  const crushPosition = (depthToGaugePercent(ballast.crushDepth) / 100) * gaugeHeight;
-  const contactDistance = chamberMarker.offsetHeight / 2 + 1;
   const crushTouchesChamber = ballast.chamberLocked
-    && crushPosition <= chamberPosition + contactDistance;
+    && ballast.crushDepth <= ballast.depth;
 
   if (crushTouchesChamber) {
     failBallastCycle(`FAILURE — the crush zone reached the chamber at ${ballast.depth.toLocaleString()} m before the thrusters fired.`);
@@ -852,7 +858,7 @@ function updateColdCompression() {
 }
 
 function fireThrusters() {
-  if (ballastComplete || ballast.phase !== "cold") return;
+  if (ballastComplete || ballast.phase !== "cold" || !ballast.chamberLocked) return;
   const windowOpen = isThrusterWindowOpen(ballast.crushDepth - ballast.depth);
   ballast.thrusterWindowOpen = windowOpen;
   if (!windowOpen) {

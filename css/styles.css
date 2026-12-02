@@ -1261,6 +1261,11 @@ h2 span {
   opacity: 1;
 }
 
+.thruster-timing__track[data-state="unlocked"]::before {
+  background: #e4a36f;
+  opacity: 0.8;
+}
+
 .thruster-timing__track[data-state="open"] span {
   background: #a4e7c9;
   box-shadow: 0 0 12px rgb(141 224 196 / 85%);
