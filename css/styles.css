@@ -538,6 +538,14 @@ h2 span {
   line-height: 1.65;
 }
 
+.puzzle-objective strong {
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
 .puzzle-label,
 .strip-control > p,
 .ballast-hud {

@@ -110,7 +110,7 @@
               <p class="eyebrow"><span class="eyebrow__line"></span> THERMAL CONTROL</p>
               <h3 id="rig-title">BIMETALLIC RIG</h3>
             </div>
-            <p class="rig-instructions">Use BEND + / BEND − to control each node independently. Node A moves Strip 01; Node B moves Strip 02.</p>
+            <p class="rig-instructions">BEND + / − changes a node. Node A moves Strip 01; Node B moves Strip 02.</p>
           </div>
           <div class="rig-board">
             <section class="thermal-node" aria-label="Thermal node A">
@@ -151,7 +151,10 @@
           <p class="rig-feedback" id="rig-feedback" aria-live="polite">Rig idle. Set Node A HOT to align Strip 01 and Node B COLD to align Strip 02.</p>
         </section>
         <div class="puzzle-panel thermal-puzzle" id="thermal-puzzle" hidden>
-          <p class="puzzle-objective">Adjust each strip with its matching thermal node, then close the circuit latches.</p>
+          <p class="puzzle-objective">
+            <strong>CONTROLS</strong> Use BEND + / −: Node A moves Strip 01; Node B moves Strip 02.<br>
+            <strong>GOAL</strong> Set Strip 01 to +30° and HOT (≥100°C); set Strip 02 to −30° and COLD (≤0°C). Secure both latches to win.
+          </p>
           <div class="strip-controls">
             <section class="strip-control">
               <p><span>STRIP 01</span><strong>+30° · NODE A ≥100°C</strong></p>
@@ -171,7 +174,10 @@
           <p class="puzzle-status" id="thermal-status" aria-live="polite">Circuit unpowered. Set Node A to 100°C / +30° and Node B to 0°C / −30° before latching.</p>
         </div>
         <div class="puzzle-panel ballast-puzzle" id="ballast-puzzle" hidden>
-          <p class="puzzle-objective">Flood ballast to reach the chamber lock window, then vent as the moving crush-depth line descends through the cold compression cycle.</p>
+          <p class="puzzle-objective">
+            <strong>CONTROLS</strong> FLOOD to descend; VENT to rise. HOT/COLD cycles change automatically.<br>
+            <strong>GOAL</strong> In HOT, reach 6,400–6,800 m and LOCK. In COLD, FIRE THRUSTERS when the window opens. Complete both cycles to win.
+          </p>
           <div class="ballast-hud">
             <span>TEMPERATURE <strong id="ballast-temperature">HOT · OPENING</strong></span>
             <span>SAFE CRUSH DEPTH <strong id="crush-depth">7,200 M</strong></span>
