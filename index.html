@@ -136,19 +136,19 @@
           <p class="puzzle-objective">Adjust each strip with its matching thermal node, then close the circuit latches.</p>
           <div class="strip-controls">
             <section class="strip-control">
-              <p><span>STRIP 01</span><strong>TERMINAL +30°</strong></p>
+              <p><span>STRIP 01</span><strong>+30° · NODE A ≥100°C</strong></p>
               <div>
                 <button class="latch-button" type="button" data-latch="one" aria-pressed="false">LATCH OPEN</button>
               </div>
             </section>
             <section class="strip-control">
-              <p><span>STRIP 02</span><strong>TERMINAL −30°</strong></p>
+              <p><span>STRIP 02</span><strong>−30° · NODE B ≤0°C</strong></p>
               <div>
                 <button class="latch-button" type="button" data-latch="two" aria-pressed="false">LATCH OPEN</button>
               </div>
             </section>
           </div>
-          <p class="puzzle-status" id="thermal-status" aria-live="polite">Circuit unpowered. Set the two thermal nodes to begin.</p>
+          <p class="puzzle-status" id="thermal-status" aria-live="polite">Circuit unpowered. Set Node A to 100°C / +30° and Node B to 0°C / −30° before latching.</p>
         </div>
         <div class="puzzle-panel ballast-puzzle" id="ballast-puzzle" hidden>
           <p class="puzzle-objective">Flood ballast to reach the chamber lock window, then vent as the moving crush-depth line descends through the cold compression cycle.</p>
