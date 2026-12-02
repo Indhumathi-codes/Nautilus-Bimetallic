@@ -36,7 +36,7 @@ const strips = {
   one: {
     angle: 0,
     target: 30,
-    polarity: 1,
+    node: "a",
     element: document.querySelector("#thermal-strip-one"),
     angleLabel: document.querySelector("#strip-one-angle"),
     latch: document.querySelector('[data-latch="one"]'),
@@ -45,7 +45,7 @@ const strips = {
   two: {
     angle: 0,
     target: -30,
-    polarity: -1,
+    node: "b",
     element: document.querySelector("#thermal-strip-two"),
     angleLabel: document.querySelector("#strip-two-angle"),
     latch: document.querySelector('[data-latch="two"]'),
@@ -181,7 +181,7 @@ function nodeSettingsAreCorrect() {
 }
 
 function stripIsAligned(strip) {
-  return Math.abs(strip.angle - strip.target) <= ambient.strain;
+  return Math.abs(strip.angle - strip.target) < 0.5;
 }
 
 function updateThermalPuzzle() {
@@ -191,11 +191,10 @@ function updateThermalPuzzle() {
     node.label.dataset.temperature = temperature.toLowerCase();
   }
 
-  const temperatureDifference = thermalNodes.a.value - thermalNodes.b.value;
-  const ambientDirection = ambient.phase === "hot" ? 1 : -1;
   for (const strip of Object.values(strips)) {
-    strip.angle = temperatureDifference * 15 * strip.polarity
-      + ambientDirection * ambient.strain * strip.polarity;
+    const nodeTemperature = thermalNodes[strip.node].value;
+    strip.angle = nodeTemperature * 30;
+    strip.element.dataset.temperature = rigTemperatureNames.get(nodeTemperature).toLowerCase();
     strip.element.style.setProperty("--bend", `${strip.angle}deg`);
     strip.angleLabel.textContent = `STRIP ${strip === strips.one ? "01" : "02"} · ${strip.angle}°`;
     strip.latch.setAttribute("aria-pressed", String(strip.locked));
@@ -209,8 +208,8 @@ function updateThermalPuzzle() {
     gameHudDetail.textContent = `NODES ${temperatureA} / ${temperatureB}`;
     gameHudStatus.textContent = thermalComplete ? "CIRCUIT ONLINE" : `${latchedCount} / 2 LATCHES`;
     rigFeedback.textContent = nodeSettingsAreCorrect()
-      ? `THERMAL DIFFERENTIAL LOCKED — ambient ${ambient.phase.toUpperCase()} ${ambient.phase === "hot" ? "expands" : "contracts"} strips. Chamber control aligned.`
-      : `AMBIENT ${ambient.phase.toUpperCase()} · ${ambient.phase === "hot" ? "EXPANSION" : "CONTRACTION"} — Strip 01 ${strips.one.angle}° · Strip 02 ${strips.two.angle}°. Set Node A HOT and Node B COLD to align.`;
+      ? "THERMAL NODES ALIGNED — Node A controls Strip 01; Node B controls Strip 02. Ambient cycles do not alter strip angles."
+      : `AMBIENT ${ambient.phase.toUpperCase()} · ${ambient.phase === "hot" ? "EXPANSION" : "CONTRACTION"} — Node A / Strip 01 ${strips.one.angle}° · Node B / Strip 02 ${strips.two.angle}°. Adjust each node independently.`;
   }
 }
 
@@ -222,8 +221,8 @@ function updateThermalStatus() {
     return;
   }
   thermalStatus.textContent = nodeSettingsAreCorrect()
-    ? "Thermal differential is stable. Close both circuit latches to complete the level."
-    : "Set Node A HOT and Node B COLD. Their temperature difference bends the strips automatically.";
+    ? "Both strips are aligned independently. Close both circuit latches to complete the level."
+    : "Set Node A HOT for Strip 01 and Node B COLD for Strip 02. Each strip responds only to its matching node.";
   updateThermalPuzzle();
 }
 
@@ -442,15 +441,14 @@ levelCards.forEach((card) => {
   });
 });
 
-document.querySelectorAll("[data-thermal-node]").forEach((button) => {
+document.querySelectorAll("[data-thermal-node][data-temperature-step]").forEach((button) => {
   button.addEventListener("click", () => {
     if (thermalComplete) return;
     const node = thermalNodes[button.dataset.thermalNode];
-    node.value = node.value === 0 ? 1 : node.value === 1 ? -1 : 0;
+    node.value = Math.min(1, Math.max(-1, node.value + Number(button.dataset.temperatureStep)));
     if (activeLevel?.number === 1) {
-      for (const strip of Object.values(strips)) {
-        if (strip.locked && !nodeSettingsAreCorrect()) strip.locked = false;
-      }
+      const controlledStrip = Object.values(strips).find((strip) => strip.node === button.dataset.thermalNode);
+      if (controlledStrip?.locked && !stripIsAligned(controlledStrip)) controlledStrip.locked = false;
       updateThermalStatus();
     } else {
       updateThermalPuzzle();
@@ -467,8 +465,8 @@ document.querySelectorAll("[data-latch]").forEach((button) => {
       updateThermalStatus();
       return;
     }
-    if (!nodeSettingsAreCorrect() || !stripIsAligned(strip)) {
-      thermalStatus.textContent = "Latch denied. Set Node A HOT and Node B COLD to bend this strip into its terminal.";
+    if (!stripIsAligned(strip)) {
+      thermalStatus.textContent = `Latch denied. Adjust Node ${strip.node.toUpperCase()} to bend this strip into its terminal.`;
       return;
     }
     strip.locked = true;

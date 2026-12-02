@@ -94,13 +94,16 @@
               <p class="eyebrow"><span class="eyebrow__line"></span> THERMAL CONTROL</p>
               <h3 id="rig-title">BIMETALLIC RIG</h3>
             </div>
-            <p class="rig-instructions">Cycle each node through NEUTRAL, HOT, and COLD. The connected strips bend with the temperature difference.</p>
+            <p class="rig-instructions">Use BEND + / BEND − to control each node independently. Node A moves Strip 01; Node B moves Strip 02.</p>
           </div>
           <div class="rig-board">
             <section class="thermal-node" aria-label="Thermal node A">
               <span class="puzzle-label">NODE A</span>
               <strong class="node-temperature" id="node-a-temperature">NEUTRAL</strong>
-              <button class="puzzle-button" type="button" data-thermal-node="a">CYCLE NODE A</button>
+              <div class="thermal-node__controls" aria-label="Node A temperature controls">
+                <button class="puzzle-button" type="button" data-thermal-node="a" data-temperature-step="1" aria-label="Raise Node A temperature">BEND +</button>
+                <button class="puzzle-button" type="button" data-thermal-node="a" data-temperature-step="-1" aria-label="Lower Node A temperature">BEND −</button>
+              </div>
             </section>
             <div class="rig-connections" aria-hidden="true">
               <span class="rig-wire rig-wire--upper"></span>
@@ -109,7 +112,10 @@
             <section class="thermal-node" aria-label="Thermal node B">
               <span class="puzzle-label">NODE B</span>
               <strong class="node-temperature" id="node-b-temperature">NEUTRAL</strong>
-              <button class="puzzle-button" type="button" data-thermal-node="b">CYCLE NODE B</button>
+              <div class="thermal-node__controls" aria-label="Node B temperature controls">
+                <button class="puzzle-button" type="button" data-thermal-node="b" data-temperature-step="1" aria-label="Raise Node B temperature">BEND +</button>
+                <button class="puzzle-button" type="button" data-thermal-node="b" data-temperature-step="-1" aria-label="Lower Node B temperature">BEND −</button>
+              </div>
             </section>
             <div class="rig-strip rig-strip--one" id="thermal-strip-one">
               <span class="rig-strip__terminal"></span>
@@ -124,10 +130,10 @@
               <strong id="strip-two-angle">STRIP 02 · 0°</strong>
             </div>
           </div>
-          <p class="rig-feedback" id="rig-feedback" aria-live="polite">Rig idle. Set Node A HOT and Node B COLD to bend both strips to their marked positions.</p>
+          <p class="rig-feedback" id="rig-feedback" aria-live="polite">Rig idle. Set Node A HOT to align Strip 01 and Node B COLD to align Strip 02.</p>
         </section>
         <div class="puzzle-panel thermal-puzzle" id="thermal-puzzle" hidden>
-          <p class="puzzle-objective">Use the thermal rig to align both metal strips, then close the matching circuit latches.</p>
+          <p class="puzzle-objective">Adjust each strip with its matching thermal node, then close the circuit latches.</p>
           <div class="strip-controls">
             <section class="strip-control">
               <p><span>STRIP 01</span><strong>TERMINAL +30°</strong></p>
