@@ -1101,11 +1101,42 @@ h2 span {
 
 .depth-ruler {
   position: absolute;
+  z-index: 1;
   top: 0;
   right: 14%;
   bottom: 0;
   width: 1px;
   background: rgb(135 177 169 / 25%);
+}
+
+.safe-zone {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  left: 14%;
+  height: var(--crush-position, 90%);
+  overflow: hidden;
+  border-bottom: 1px solid rgb(117 216 198 / 30%);
+  background:
+    linear-gradient(180deg, rgb(49 126 116 / 17%), rgb(29 86 82 / 8%)),
+    repeating-linear-gradient(0deg, transparent 0 35px, rgb(117 216 198 / 5%) 35px 36px);
+  transition: height 90ms linear, border-color 220ms ease;
+  pointer-events: none;
+}
+
+.safe-zone span {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 5px 8px;
+  border: 1px solid rgb(117 216 198 / 42%);
+  background: rgb(4 28 31 / 78%);
+  color: #a6e2d0;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  text-shadow: 0 0 8px rgb(117 216 198 / 24%);
 }
 
 .crush-band {
@@ -1115,22 +1146,47 @@ h2 span {
   right: 0;
   bottom: 0;
   left: 14%;
-  border-top: 2px solid #d87668;
-  background: linear-gradient(180deg, rgb(178 58 54 / 28%), rgb(115 31 39 / 43%));
+  isolation: isolate;
+  border-top: 3px solid #ed796b;
+  background:
+    linear-gradient(180deg, rgb(178 58 54 / 38%), rgb(115 31 39 / 58%)),
+    repeating-linear-gradient(135deg, transparent 0 13px, rgb(255 148 132 / 10%) 13px 15px);
+  box-shadow: 0 -3px 12px rgb(237 121 107 / 48%);
+  transition: top 90ms linear, border-color 220ms ease, box-shadow 220ms ease;
+  pointer-events: none;
+}
+
+.crush-band::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 13px,
+    rgb(255 148 132 / 13%) 13px 16px
+  );
+  background-size: 32px 32px;
+  content: "";
+  animation: crush-hazard-flow 1.2s linear infinite;
 }
 
 .crush-band span {
   position: absolute;
   top: 8px;
   right: 10px;
-  color: #e49a8d;
+  padding: 5px 8px;
+  border: 1px solid rgb(255 136 117 / 64%);
+  background: rgb(48 13 19 / 82%);
+  color: #ffc0b4;
   font-family: var(--mono);
   font-size: 8px;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 8px rgb(255 136 117 / 42%);
+  box-shadow: 0 0 12px rgb(216 85 76 / 20%);
 }
 
 .ballast-puzzle--cold .crush-band {
-  animation: crush-warning 1.4s ease-in-out infinite alternate;
+  animation: crush-warning 1s ease-in-out infinite alternate;
 }
 
 .chamber-marker {
@@ -1166,6 +1222,20 @@ h2 span {
   font-size: 9px;
   text-shadow: 0 0 8px rgb(231 195 119 / 24%);
   transition: border-color 260ms ease, color 260ms ease, box-shadow 260ms ease;
+}
+
+.chamber-marker[data-zone="danger"]::before {
+  border-color: #ff8875;
+  background: #5a2023;
+  box-shadow: 0 0 18px rgb(255 104 94 / 90%);
+  animation: chamber-danger-pulse 700ms ease-in-out infinite alternate;
+}
+
+.chamber-marker[data-zone="danger"] span {
+  border-color: rgb(255 136 117 / 80%);
+  background: rgb(48 13 19 / 92%);
+  color: #ffc0b4;
+  text-shadow: 0 0 9px rgb(255 136 117 / 45%);
 }
 
 .ballast-gauge:has(.chamber-marker[data-motion="descending"]) .chamber-marker::before {
@@ -1250,6 +1320,7 @@ h2 span {
   .chamber-marker,
   .chamber-marker::before,
   .chamber-marker span,
+  .safe-zone,
   .ballast-action,
   .ballast-action__arrow {
     transition-duration: 0.01ms;
@@ -1290,13 +1361,40 @@ h2 span {
 
 @keyframes crush-warning {
   from {
-    border-color: #d87668;
-    background-color: rgb(178 58 54 / 22%);
+    border-color: #ed796b;
+    box-shadow: 0 -3px 12px rgb(237 121 107 / 48%);
   }
 
   to {
-    border-color: #ff8875;
-    background-color: rgb(178 58 54 / 44%);
+    border-color: #ff9a87;
+    box-shadow: 0 -4px 20px rgb(255 136 117 / 78%);
+  }
+}
+
+@keyframes crush-hazard-flow {
+  to {
+    background-position: 32px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crush-band {
+    transition-duration: 0.01ms;
+    animation: none;
+  }
+
+  .crush-band::before {
+    animation: none;
+  }
+
+  .chamber-marker[data-zone="danger"]::before {
+    animation: none;
+  }
+}
+
+@keyframes chamber-danger-pulse {
+  to {
+    box-shadow: 0 0 22px rgb(255 104 94 / 100%);
   }
 }
 

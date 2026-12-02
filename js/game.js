@@ -390,6 +390,12 @@ function renderBallast() {
     "--crush-position",
     `${Math.min(100, Math.max(0, crushPosition))}%`,
   );
+  const chamberInDangerZone = ballast.depth >= ballast.crushDepth;
+  document.querySelector("#chamber-marker").dataset.zone = chamberInDangerZone ? "danger" : "safe";
+  document.querySelector("#ballast-gauge").setAttribute(
+    "aria-label",
+    `Chamber depth graph. Chamber at ${ballast.depth.toLocaleString()} meters, ${chamberInDangerZone ? "in the danger zone" : "above the crush line"}. Crush line at ${ballast.crushDepth.toLocaleString()} meters.`,
+  );
   ballastPuzzle.classList.toggle("ballast-puzzle--cold", ballast.phase === "cold");
   document.querySelector("#ballast-flood").disabled = ballastComplete;
   document.querySelector("#ballast-vent").disabled = ballastComplete;
