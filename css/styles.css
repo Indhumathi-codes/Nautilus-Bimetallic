@@ -744,6 +744,24 @@ h2 span {
   padding: 11px 13px;
   border: 1px solid rgb(135 177 169 / 20%);
   background: rgb(4 17 22 / 80%);
+  transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
+}
+
+.strip-control[data-latch-state="closed"] {
+  border-color: rgb(117 216 198 / 48%);
+  background: rgb(117 216 198 / 5%);
+}
+
+.strip-control[data-latch-state="success"] {
+  border-color: rgb(141 224 196 / 82%);
+  background: rgb(141 224 196 / 10%);
+  box-shadow: inset 0 0 18px rgb(141 224 196 / 8%), 0 0 12px rgb(141 224 196 / 12%);
+}
+
+.strip-control[data-latch-state="denied"] {
+  border-color: rgb(239 147 135 / 80%);
+  background: rgb(239 147 135 / 8%);
+  box-shadow: inset 0 0 16px rgb(239 147 135 / 7%);
 }
 
 .strip-control > p {
@@ -806,6 +824,49 @@ h2 span {
   background: rgb(117 216 198 / 17%);
 }
 
+.latch-button[data-state] {
+  transition:
+    border-color 220ms ease,
+    background-color 220ms ease,
+    color 220ms ease,
+    box-shadow 220ms ease,
+    transform 180ms ease;
+}
+
+.latch-button[data-state="open"] {
+  border-color: rgb(117 216 198 / 46%);
+  background: rgb(117 216 198 / 6%);
+  color: #b7cbc5;
+}
+
+.latch-button[data-state="closed"] {
+  border-color: #69bcae;
+  background: rgb(117 216 198 / 17%);
+  color: #bfe9dc;
+  box-shadow: inset 0 0 10px rgb(117 216 198 / 8%);
+}
+
+.latch-button[data-state="success"] {
+  border-color: #8de0c4;
+  background: rgb(141 224 196 / 20%);
+  color: #c9f4df;
+  box-shadow: 0 0 14px rgb(141 224 196 / 25%);
+  transform: scale(1.025);
+}
+
+.latch-button[data-state="denied"] {
+  border-color: #ef9387;
+  background: rgb(239 147 135 / 16%);
+  color: #ffc0b7;
+  box-shadow: 0 0 12px rgb(239 147 135 / 20%);
+  animation: latch-denied 260ms ease-in-out 2;
+}
+
+@keyframes latch-denied {
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
 .puzzle-button:disabled,
 .latch-button:disabled {
   cursor: default;
@@ -855,8 +916,14 @@ h2 span {
   .thermal-node::before,
   .node-heat-meter > span,
   .strip-state,
-  .thermal-puzzle .puzzle-status {
+  .thermal-puzzle .puzzle-status,
+  .strip-control,
+  .latch-button[data-state] {
     transition-duration: 0.01ms;
+  }
+
+  .latch-button[data-state="denied"] {
+    animation: none;
   }
 }
 
