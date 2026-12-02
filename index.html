@@ -50,7 +50,7 @@
         <h2 id="levels-title">CHOOSE YOUR <span>DESCENT</span></h2>
         <p class="level-select__copy">Two sectors lie below. Choose a route to continue.</p>
         <div class="level-list" aria-label="Available levels">
-          <article class="level-card">
+          <article class="level-card" role="button" aria-pressed="false" tabindex="0" data-level="1">
             <span class="level-card__number">01</span>
             <div>
               <h3>THE TWILIGHT SHELF</h3>
@@ -58,7 +58,7 @@
             </div>
             <span class="level-card__depth">1,200 M</span>
           </article>
-          <article class="level-card">
+          <article class="level-card" role="button" aria-pressed="false" tabindex="0" data-level="2">
             <span class="level-card__number">02</span>
             <div>
               <h3>THE ABYSSAL TRENCH</h3>
@@ -67,7 +67,89 @@
             <span class="level-card__depth">6,000 M</span>
           </article>
         </div>
-        <button class="back-button" id="back-button" type="button">← BACK</button>
+        <button class="back-button" id="back-button" type="button">← BACK TO TITLE</button>
+      </section>
+
+      <section class="game-screen" id="game-screen" aria-labelledby="gameplay-title" hidden>
+        <div class="game-screen__header">
+          <div>
+            <p class="eyebrow"><span class="eyebrow__line"></span> ABYSSAL SYSTEMS</p>
+            <h2 id="gameplay-title">THE TWILIGHT SHELF</h2>
+          </div>
+          <button class="back-button game-screen__back" id="gameplay-back" type="button">
+            ← LEVEL SELECT
+          </button>
+        </div>
+        <div class="game-hud" aria-live="polite">
+          <span id="game-level-label">LEVEL 01</span>
+          <span id="game-hud-detail"></span>
+          <span id="game-hud-status"></span>
+        </div>
+        <div class="puzzle-panel thermal-puzzle" id="thermal-puzzle" hidden>
+          <p class="puzzle-objective">Warm node A, cool node B, bend each strip into its terminal, then close both circuit latches.</p>
+          <div class="thermal-board">
+            <section class="thermal-node thermal-node--a" aria-label="Thermal node A">
+              <span class="puzzle-label">NODE A</span>
+              <strong class="node-temperature" id="node-a-temperature">NEUTRAL</strong>
+              <button class="puzzle-button" type="button" data-thermal-node="a">CYCLE TEMPERATURE</button>
+            </section>
+            <section class="thermal-node thermal-node--b" aria-label="Thermal node B">
+              <span class="puzzle-label">NODE B</span>
+              <strong class="node-temperature" id="node-b-temperature">NEUTRAL</strong>
+              <button class="puzzle-button" type="button" data-thermal-node="b">CYCLE TEMPERATURE</button>
+            </section>
+            <div class="thermal-strip thermal-strip--one" id="thermal-strip-one">
+              <span class="strip-terminal"></span>
+              <span class="strip-blade"></span>
+              <span class="strip-terminal"></span>
+            </div>
+            <div class="thermal-strip thermal-strip--two" id="thermal-strip-two">
+              <span class="strip-terminal"></span>
+              <span class="strip-blade"></span>
+              <span class="strip-terminal"></span>
+            </div>
+          </div>
+          <div class="strip-controls">
+            <section class="strip-control">
+              <p><span>STRIP 01</span><strong id="strip-one-angle">BEND 0°</strong></p>
+              <div>
+                <button class="puzzle-button" type="button" data-bend="one" data-step="-1">BEND −</button>
+                <button class="puzzle-button" type="button" data-bend="one" data-step="1">BEND +</button>
+                <button class="latch-button" type="button" data-latch="one" aria-pressed="false">LATCH OPEN</button>
+              </div>
+            </section>
+            <section class="strip-control">
+              <p><span>STRIP 02</span><strong id="strip-two-angle">BEND 0°</strong></p>
+              <div>
+                <button class="puzzle-button" type="button" data-bend="two" data-step="-1">BEND −</button>
+                <button class="puzzle-button" type="button" data-bend="two" data-step="1">BEND +</button>
+                <button class="latch-button" type="button" data-latch="two" aria-pressed="false">LATCH OPEN</button>
+              </div>
+            </section>
+          </div>
+          <p class="puzzle-status" id="thermal-status" aria-live="polite">Circuit unpowered. Set the two thermal nodes to begin.</p>
+        </div>
+        <div class="puzzle-panel ballast-puzzle" id="ballast-puzzle" hidden>
+          <p class="puzzle-objective">Flood ballast to descend during the HOT opening. Vent before the COLD compression reaches the chamber.</p>
+          <div class="ballast-hud">
+            <span>TEMPERATURE <strong id="ballast-temperature">HOT · OPENING</strong></span>
+            <span>SAFE CRUSH DEPTH <strong id="crush-depth">7,200 M</strong></span>
+            <span>CYCLES <strong id="cycle-count">0 / 2</strong></span>
+          </div>
+          <div class="ballast-gauge" id="ballast-gauge" aria-label="Chamber depth gauge">
+            <span class="gauge-label gauge-label--top">5,600 M</span>
+            <span class="gauge-label gauge-label--bottom">7,600 M</span>
+            <div class="depth-ruler" aria-hidden="true"></div>
+            <div class="crush-band" id="crush-band"><span>CRUSH ZONE</span></div>
+            <div class="chamber-marker" id="chamber-marker"><span id="chamber-depth-label">6,000 M</span></div>
+          </div>
+          <div class="ballast-controls">
+            <button class="puzzle-button" id="ballast-flood" type="button">FLOOD BALLAST <span>DESCEND +200 M</span></button>
+            <button class="puzzle-button" id="ballast-vent" type="button">VENT BALLAST <span>RISE −200 M</span></button>
+            <button class="latch-button" id="chamber-lock" type="button">LOCK CHAMBER</button>
+          </div>
+          <p class="puzzle-status" id="ballast-status" aria-live="polite">Reach 6,600 m during the HOT phase and lock the chamber.</p>
+        </div>
       </section>
 
       <footer class="footer">
