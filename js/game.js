@@ -16,6 +16,10 @@ const thermalPuzzle = document.querySelector("#thermal-puzzle");
 const ballastPuzzle = document.querySelector("#ballast-puzzle");
 const thermalStatus = document.querySelector("#thermal-status");
 const rigFeedback = document.querySelector("#rig-feedback");
+const stripStateLabels = {
+  one: document.querySelector("#strip-one-state"),
+  two: document.querySelector("#strip-two-state"),
+};
 const ballastStatus = document.querySelector("#ballast-status");
 const thrusterFireButton = document.querySelector("#thruster-fire");
 const thrusterWindowLabel = document.querySelector("#thruster-window-label");
@@ -177,7 +181,7 @@ function resetThermalPuzzle() {
   for (const strip of Object.values(strips)) {
     strip.locked = false;
   }
-  thermalStatus.textContent = "Circuit unpowered. Set Node A to 100°C / +30° and Node B to 0°C / −30° before latching.";
+  setThermalStatus("Circuit unpowered. Set Node A to 100°C / +30° and Node B to 0°C / −30° before latching.");
   updateThermalPuzzle();
 }
 
@@ -217,11 +221,15 @@ function stripReadinessFailure(strip) {
 function updateThermalPuzzle() {
   for (const node of Object.values(thermalNodes)) {
     const temperature = rigTemperatureNames.get(node.value);
-    node.label.textContent = `${temperature} · ${rigTemperatureCelsius.get(node.value)}°C`;
+    const temperatureCelsius = rigTemperatureCelsius.get(node.value);
+    node.label.textContent = `${temperature} · ${temperatureCelsius}°C`;
     node.label.dataset.temperature = temperature.toLowerCase();
+    const nodeElement = node.label.closest(".thermal-node");
+    nodeElement.dataset.temperature = temperature.toLowerCase();
+    nodeElement.style.setProperty("--temperature-fill", `${temperatureCelsius}%`);
   }
 
-  for (const strip of Object.values(strips)) {
+  for (const [stripKey, strip] of Object.entries(strips)) {
     const nodeTemperature = thermalNodes[strip.node].value;
     strip.angle = nodeTemperature * 30;
     strip.element.dataset.temperature = rigTemperatureNames.get(nodeTemperature).toLowerCase();
@@ -229,8 +237,16 @@ function updateThermalPuzzle() {
     const temperature = rigTemperatureCelsius.get(nodeTemperature);
     const angleText = `${strip.angle > 0 ? "+" : ""}${strip.angle}°`;
     strip.angleLabel.textContent = `STRIP ${strip === strips.one ? "01" : "02"} · ${angleText} · ${temperature}°C`;
+    const isReady = stripIsAligned(strip) && stripMeetsTemperatureThreshold(strip);
+    strip.element.dataset.state = strip.locked ? "latched" : isReady ? "ready" : "adjusting";
+    stripStateLabels[stripKey].textContent = strip.locked
+      ? "CIRCUIT LOCKED"
+      : isReady
+        ? "READY TO LATCH"
+        : "ADJUST TO TARGET";
+    stripStateLabels[stripKey].dataset.state = strip.element.dataset.state;
     strip.latch.setAttribute("aria-pressed", String(strip.locked));
-    strip.latch.textContent = strip.locked ? "LATCH CLOSED" : "LATCH OPEN";
+    strip.latch.textContent = strip.locked ? "LATCH SECURE" : "LATCH OPEN";
   }
 
   const latchedCount = Object.values(strips).filter((strip) => strip.locked).length;
@@ -243,21 +259,25 @@ function updateThermalPuzzle() {
   }
 }
 
-function updateThermalStatus(message = "") {
+function setThermalStatus(message, outcome = "neutral") {
+  thermalStatus.textContent = message;
+  thermalStatus.dataset.outcome = outcome;
+}
+
+function updateThermalStatus(message = "", outcome = "neutral") {
   if (Object.values(strips).every((strip) => strip.locked && stripIsAligned(strip) && stripMeetsTemperatureThreshold(strip))) {
     thermalComplete = true;
-    thermalStatus.textContent = "SUCCESS — both strips reached their exact angle and heat thresholds. Circuit online; Level complete.";
+    setThermalStatus("SUCCESS — both strips reached their target angle and temperature. Circuit online; Level complete.", "success");
     updateThermalPuzzle();
     return;
   }
   if (message) {
-    thermalStatus.textContent = message;
+    setThermalStatus(message, outcome);
   } else {
-    const strip = Object.values(strips).find((candidate) => !candidate.locked);
-    const failure = strip ? stripReadinessFailure(strip) : "";
-    thermalStatus.textContent = failure
-      ? `READY CHECK — ${failure}`
-      : "READY — both strips meet their individual angle and heat thresholds. Close the remaining latch.";
+    const strip = Object.values(strips).find((candidate) => !candidate.locked && stripReadinessFailure(candidate));
+    setThermalStatus(strip
+      ? `ALIGNMENT — ${stripReadinessFailure(strip)}`
+      : "READY — both strips meet their independent angle and heat targets. Secure both latches to finish.", strip ? "neutral" : "success");
   }
   updateThermalPuzzle();
 }
@@ -488,7 +508,7 @@ document.querySelectorAll("[data-thermal-node][data-temperature-step]").forEach(
         !stripIsAligned(controlledStrip) || !stripMeetsTemperatureThreshold(controlledStrip)
       )) {
         controlledStrip.locked = false;
-        updateThermalStatus(`FAILURE — Strip ${controlledStrip === strips.one ? "1" : "2"} latch released because its angle or heat threshold is no longer met.`);
+        updateThermalStatus(`FAILURE — Strip ${controlledStrip === strips.one ? "1" : "2"} latch released. ${stripReadinessFailure(controlledStrip)}`, "failure");
         return;
       }
       updateThermalStatus();
@@ -504,19 +524,19 @@ document.querySelectorAll("[data-latch]").forEach((button) => {
     const strip = strips[button.dataset.latch];
     if (strip.locked) {
       strip.locked = false;
-      updateThermalStatus(`Strip ${strip === strips.one ? "1" : "2"} latch opened.`);
+      updateThermalStatus(`LATCH OPEN — Strip ${strip === strips.one ? "1" : "2"} is released.`, "neutral");
       return;
     }
     const readinessFailure = stripReadinessFailure(strip);
     if (readinessFailure) {
-      thermalStatus.textContent = `FAILURE — latch denied. ${readinessFailure}`;
+      setThermalStatus(`LATCH DENIED — ${readinessFailure}`, "failure");
       return;
     }
     strip.locked = true;
     const stripNumber = strip === strips.one ? "1" : "2";
     const temperature = rigTemperatureCelsius.get(thermalNodes[strip.node].value);
     const angleText = `${strip.target > 0 ? "+" : ""}${strip.target}°`;
-    updateThermalStatus(`SUCCESS — Strip ${stripNumber} latched at ${angleText} and ${temperature}°C.`);
+    updateThermalStatus(`LATCH SECURE — Strip ${stripNumber} locked at ${angleText} and ${temperature}°C.`, "success");
   });
 });
 

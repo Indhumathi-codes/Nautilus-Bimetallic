@@ -100,6 +100,7 @@
             <section class="thermal-node" aria-label="Thermal node A">
               <span class="puzzle-label">NODE A</span>
               <strong class="node-temperature" id="node-a-temperature">NEUTRAL</strong>
+              <span class="node-heat-meter" aria-hidden="true"><span></span></span>
               <div class="thermal-node__controls" aria-label="Node A temperature controls">
                 <button class="puzzle-button" type="button" data-thermal-node="a" data-temperature-step="1" aria-label="Raise Node A temperature">BEND +</button>
                 <button class="puzzle-button" type="button" data-thermal-node="a" data-temperature-step="-1" aria-label="Lower Node A temperature">BEND −</button>
@@ -112,6 +113,7 @@
             <section class="thermal-node" aria-label="Thermal node B">
               <span class="puzzle-label">NODE B</span>
               <strong class="node-temperature" id="node-b-temperature">NEUTRAL</strong>
+              <span class="node-heat-meter" aria-hidden="true"><span></span></span>
               <div class="thermal-node__controls" aria-label="Node B temperature controls">
                 <button class="puzzle-button" type="button" data-thermal-node="b" data-temperature-step="1" aria-label="Raise Node B temperature">BEND +</button>
                 <button class="puzzle-button" type="button" data-thermal-node="b" data-temperature-step="-1" aria-label="Lower Node B temperature">BEND −</button>
@@ -138,12 +140,14 @@
             <section class="strip-control">
               <p><span>STRIP 01</span><strong>+30° · NODE A ≥100°C</strong></p>
               <div>
+                <span class="strip-state" id="strip-one-state">ADJUST STRIP</span>
                 <button class="latch-button" type="button" data-latch="one" aria-pressed="false">LATCH OPEN</button>
               </div>
             </section>
             <section class="strip-control">
               <p><span>STRIP 02</span><strong>−30° · NODE B ≤0°C</strong></p>
               <div>
+                <span class="strip-state" id="strip-two-state">ADJUST STRIP</span>
                 <button class="latch-button" type="button" data-latch="two" aria-pressed="false">LATCH OPEN</button>
               </div>
             </section>
