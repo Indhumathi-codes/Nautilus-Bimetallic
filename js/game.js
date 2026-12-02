@@ -24,6 +24,7 @@ const ballastStatus = document.querySelector("#ballast-status");
 const thrusterFireButton = document.querySelector("#thruster-fire");
 const thrusterWindowLabel = document.querySelector("#thruster-window-label");
 const thrusterCountdown = document.querySelector("#thruster-countdown");
+const thrusterWindowTrack = document.querySelector(".thruster-timing__track");
 const thrusterWindowMeter = document.querySelector("#thruster-window-meter");
 const thermalNodes = {
   a: { value: 0, label: document.querySelector("#node-a-temperature") },
@@ -346,6 +347,8 @@ function setBallastStatus(message, outcome = "neutral") {
 function renderBallast() {
   const depthPosition = depthToGaugePercent(ballast.depth);
   const crushPosition = depthToGaugePercent(ballast.crushDepth);
+  const approachDepth = ballast.crushDepth - ballast.depth;
+  ballast.thrusterWindowOpen = isThrusterWindowOpen(approachDepth);
 
   gameHudDetail.textContent = `CHAMBER ${ballast.depth.toLocaleString()} M`;
   gameHudStatus.textContent = `HULL ${ballast.hull}%`;
@@ -360,16 +363,44 @@ function renderBallast() {
   document.querySelector("#cycle-count").textContent = ballastComplete
     ? `${ballast.cycles} / 2 COMPLETE`
     : `${ballast.cycles} / 2 COMPLETE · RUN ${activeCycle} / 2`;
-  thrusterWindowLabel.textContent = ballast.thrusterWindowOpen ? "OPEN · FIRE NOW" : "OFFLINE";
-  thrusterCountdown.textContent = ballast.thrusterWindowOpen ? "WINDOW OPEN" : "WAIT FOR WINDOW";
-  const approachDepth = ballast.crushDepth - ballast.depth;
-  const timingPercent = ballast.thrusterWindowOpen
-    ? Math.min(100, Math.max(
-      0,
-      ((ballastGauge.thrusterWindowStart - approachDepth)
-        / (ballastGauge.thrusterWindowStart - ballastGauge.thrusterWindowEnd)) * 100,
-    ))
-    : 0;
+  const timingRange = ballastGauge.maximum - ballastGauge.minimum;
+  const timingPercent = Math.min(100, Math.max(
+    0,
+    ((timingRange - approachDepth) / timingRange) * 100,
+  ));
+  const windowState = ballast.thrusterWindowOpen
+    ? "open"
+    : ballast.phase !== "cold"
+      ? "offline"
+      : approachDepth > ballastGauge.thrusterWindowStart
+        ? "approaching"
+        : "passed";
+  thrusterWindowLabel.textContent = ballast.thrusterWindowOpen
+    ? "OPEN · FIRE NOW"
+    : windowState === "approaching"
+      ? "APPROACHING"
+      : windowState === "passed"
+        ? "WINDOW PASSED"
+        : "OFFLINE";
+  thrusterCountdown.textContent = ballast.thrusterWindowOpen
+    ? "WINDOW OPEN · FIRE NOW"
+    : windowState === "approaching"
+      ? "CRUSH LINE APPROACHING"
+      : windowState === "passed"
+        ? "WINDOW PASSED"
+        : "WAIT FOR WINDOW";
+  thrusterWindowTrack.dataset.state = windowState;
+  thrusterWindowTrack.setAttribute("aria-valuenow", String(Math.round(timingPercent)));
+  thrusterWindowTrack.setAttribute(
+    "aria-valuetext",
+    `${ballast.thrusterWindowOpen
+      ? "Thruster window open"
+      : windowState === "approaching"
+        ? "Thruster window approaching"
+        : windowState === "passed"
+          ? "Thruster window passed"
+          : "Waiting for thruster window"}; crush gap ${Math.max(0, approachDepth).toLocaleString()} m`,
+  );
   thrusterWindowMeter.style.width = `${timingPercent}%`;
   document.querySelector("#chamber-depth-label").textContent = `${ballast.depth.toLocaleString()} M`;
   document.querySelector("#chamber-depth-current").textContent = `${ballast.depth.toLocaleString()} M`;
@@ -401,6 +432,12 @@ function renderBallast() {
   document.querySelector("#ballast-vent").disabled = ballastComplete;
   document.querySelector("#chamber-lock").disabled = ballastComplete || ballast.chamberLocked || ballast.phase === "cold";
   thrusterFireButton.disabled = ballastComplete || !ballast.thrusterWindowOpen;
+}
+
+function isThrusterWindowOpen(approachDepth) {
+  return ballast.phase === "cold"
+    && approachDepth <= ballastGauge.thrusterWindowStart
+    && approachDepth > ballastGauge.thrusterWindowEnd;
 }
 
 function depthToGaugePercent(depth) {
@@ -494,10 +531,6 @@ function updateColdCompression() {
   const elapsed = performance.now() - ballast.phaseStartedAt;
   const progress = Math.min(1, elapsed / cycleDuration);
   ballast.crushDepth = Math.round(7400 - progress * 1300);
-  const approachDepth = ballast.crushDepth - ballast.depth;
-  ballast.thrusterWindowOpen = approachDepth <= ballastGauge.thrusterWindowStart
-    && approachDepth > ballastGauge.thrusterWindowEnd;
-
   renderBallast();
   const gauge = document.querySelector("#ballast-gauge");
   const chamberMarker = document.querySelector("#chamber-marker");
@@ -527,7 +560,10 @@ function updateColdCompression() {
 
 function fireThrusters() {
   if (ballastComplete || ballast.phase !== "cold") return;
-  if (!ballast.thrusterWindowOpen) {
+  const windowOpen = isThrusterWindowOpen(ballast.crushDepth - ballast.depth);
+  ballast.thrusterWindowOpen = windowOpen;
+  if (!windowOpen) {
+    renderBallast();
     setBallastStatus("Thrusters are not aligned. Wait for the crush line to enter the firing window.", "failure");
     return;
   }
