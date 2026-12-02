@@ -1,9 +1,16 @@
 const intro = document.querySelector("#intro");
 const levelSelect = document.querySelector("#level-select");
 const gameScreen = document.querySelector("#game-screen");
+const gameScreenHeader = document.querySelector(".game-screen__header");
+const gameHud = document.querySelector(".game-hud");
+const victoryScreen = document.querySelector("#victory-screen");
+const victoryLevel = document.querySelector("#victory-level");
+const victoryMessage = document.querySelector("#victory-message");
 const startButton = document.querySelector("#start-button");
 const titleBackButton = document.querySelector("#back-button");
 const gameplayBackButton = document.querySelector("#gameplay-back");
+const replayLevelButton = document.querySelector("#replay-level");
+const victoryReturnButton = document.querySelector("#victory-return");
 const soundToggle = document.querySelector("#sound-toggle");
 const levelCards = [...document.querySelectorAll(".level-card")];
 const gameTitle = document.querySelector("#gameplay-title");
@@ -324,6 +331,7 @@ async function showLevelSelect() {
     stopAmbientCycle();
     thermalPuzzle.hidden = true;
     ballastPuzzle.hidden = true;
+    victoryScreen.hidden = true;
   });
   if (!transitioned) return;
   intro.hidden = true;
@@ -336,31 +344,58 @@ async function launchLevel(card) {
   if ((levelNumber !== 1 && levelNumber !== 2) || navigationTransition) return;
 
   const transitioned = await transitionScreens(levelSelect, gameScreen, () => {
-    stopBallastCycle();
-    stopAmbientCycle();
     activeLevel = { number: levelNumber, card };
-    thermalComplete = false;
-    ballastComplete = false;
     levelCards.forEach((levelCard) => {
       levelCard.setAttribute("aria-pressed", String(levelCard === card));
     });
 
     gameTitle.textContent = levelNumber === 1 ? "THE TWILIGHT SHELF" : "THE ABYSSAL TRENCH";
     gameLevelLabel.textContent = `LEVEL ${String(levelNumber).padStart(2, "0")}`;
-    thermalPuzzle.hidden = levelNumber !== 1;
-    ballastPuzzle.hidden = levelNumber !== 2;
-    bimetallicRig.hidden = levelNumber !== 1;
-    updateAmbientAudio();
-    resetRig(levelNumber);
-
-    if (levelNumber === 1) {
-      resetThermalPuzzle();
-      startAmbientCycle();
-    } else {
-      resetBallastPuzzle();
-    }
+    resetLevelGameplay(levelNumber);
   });
   if (transitioned) gameplayBackButton.focus();
+}
+
+function resetLevelGameplay(levelNumber) {
+  stopBallastCycle();
+  stopAmbientCycle();
+  thermalComplete = false;
+  ballastComplete = false;
+  gameScreenHeader.hidden = false;
+  gameHud.hidden = false;
+  victoryScreen.hidden = true;
+  thermalPuzzle.hidden = levelNumber !== 1;
+  ballastPuzzle.hidden = levelNumber !== 2;
+  bimetallicRig.hidden = levelNumber !== 1;
+  updateAmbientAudio();
+  resetRig(levelNumber);
+
+  if (levelNumber === 1) {
+    resetThermalPuzzle();
+    startAmbientCycle();
+  } else {
+    resetBallastPuzzle();
+  }
+}
+
+function showVictoryScreen(message) {
+  if (victoryScreen.hidden === false) return;
+  stopAmbientCycle();
+  gameScreenHeader.hidden = true;
+  gameHud.hidden = true;
+  bimetallicRig.hidden = true;
+  thermalPuzzle.hidden = true;
+  ballastPuzzle.hidden = true;
+  victoryLevel.textContent = activeLevel.number === 1 ? "THE TWILIGHT SHELF" : "THE ABYSSAL TRENCH";
+  victoryMessage.textContent = message;
+  victoryScreen.hidden = false;
+  replayLevelButton.focus();
+}
+
+function replayCurrentLevel() {
+  if (!activeLevel || navigationTransition) return;
+  resetLevelGameplay(activeLevel.number);
+  gameplayBackButton.focus();
 }
 
 function resetRig(levelNumber) {
@@ -498,6 +533,7 @@ function updateThermalStatus(message = "", outcome = "neutral") {
   if (thermalComplete) {
     setThermalStatus("SUCCESS — both strips reached their target angle and temperature. Circuit online; Level complete.", "success");
     updateThermalPuzzle();
+    showVictoryScreen("Both thermal strips are aligned, correctly heated, and secured. The circuit is online.");
     return;
   }
   if (message) {
@@ -765,6 +801,7 @@ function finishBallastCycle(successMessage) {
     ballast.phase = "hot";
     setBallastStatus(`${successMessage} Both temperature cycles survived. Level complete.`, "success");
     renderBallast();
+    showVictoryScreen("You survived both temperature cycles and fired the thrusters inside each active window.");
   } else {
     startHotOpening(
       `${successMessage} Cycle ${ballast.cycles} complete. Flood to ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m and lock for the next run.`,
@@ -839,6 +876,8 @@ titleBackButton.addEventListener("click", async () => {
 });
 
 gameplayBackButton.addEventListener("click", showLevelSelect);
+replayLevelButton.addEventListener("click", replayCurrentLevel);
+victoryReturnButton.addEventListener("click", showLevelSelect);
 
 levelCards.forEach((card) => {
   card.addEventListener("click", () => launchLevel(card));

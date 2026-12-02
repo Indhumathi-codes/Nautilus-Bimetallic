@@ -221,6 +221,19 @@
           </div>
           <p class="puzzle-status" id="ballast-status" aria-live="polite">Reach 6,600 m during the HOT phase and lock the chamber.</p>
         </div>
+        <section class="victory-screen" id="victory-screen" aria-labelledby="victory-title" aria-live="polite" hidden>
+          <p class="eyebrow"><span class="eyebrow__line"></span> EXPEDITION LOG UPDATED</p>
+          <p class="victory-screen__level" id="victory-level"></p>
+          <h2 id="victory-title">EXPEDITION COMPLETE</h2>
+          <p class="victory-screen__message" id="victory-message"></p>
+          <div class="victory-screen__actions">
+            <button class="start-button" id="replay-level" type="button">
+              <span>REPLAY LEVEL</span>
+              <span class="start-button__arrow" aria-hidden="true">↻</span>
+            </button>
+            <button class="back-button victory-screen__return" id="victory-return" type="button">← RETURN TO LEVEL SELECT</button>
+          </div>
+        </section>
       </section>
 
       <footer class="footer">
