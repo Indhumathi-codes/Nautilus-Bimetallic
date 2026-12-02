@@ -951,8 +951,84 @@ h2 span {
   color: #91aaa4;
 }
 
-.ballast-puzzle--cold .ballast-hud span:last-child strong {
+.ballast-hud .hull-pressure {
+  min-width: 128px;
+}
+
+.hull-pressure strong {
+  transition: color 250ms ease;
+}
+
+.hull-pressure[data-state="rising"] strong {
   color: #e4c487;
+}
+
+.hull-pressure[data-state="elevated"] strong {
+  color: #f0a86f;
+}
+
+.hull-pressure[data-state="critical"] strong {
+  color: #ef9387;
+  animation: hull-pressure-pulse 900ms ease-in-out infinite alternate;
+}
+
+.ballast-hud .hull-pressure__track,
+.ballast-hud .hull-pressure__track > span {
+  display: block;
+}
+
+.ballast-hud .hull-pressure__track {
+  width: min(150px, 24vw);
+  height: 5px;
+  overflow: hidden;
+  border: 1px solid rgb(135 177 169 / 32%);
+  background: rgb(4 17 22 / 90%);
+}
+
+.ballast-hud .hull-pressure__track > span {
+  width: 20%;
+  height: 100%;
+  background: #8de0c4;
+  box-shadow: 0 0 7px rgb(141 224 196 / 50%);
+  transition: width 350ms ease, background-color 250ms ease, box-shadow 250ms ease;
+}
+
+.hull-pressure[data-state="rising"] .hull-pressure__track > span {
+  background: #e4c487;
+  box-shadow: 0 0 7px rgb(228 196 135 / 55%);
+}
+
+.hull-pressure[data-state="elevated"] .hull-pressure__track > span {
+  background: #f0a86f;
+  box-shadow: 0 0 8px rgb(240 168 111 / 65%);
+}
+
+.hull-pressure[data-state="critical"] .hull-pressure__track > span {
+  background: #ef9387;
+  box-shadow: 0 0 9px rgb(239 147 135 / 75%);
+}
+
+.game-screen:has(.ballast-puzzle:not([hidden])) #game-hud-status {
+  transition: color 250ms ease, text-shadow 250ms ease;
+}
+
+.game-screen:has(.ballast-puzzle:not([hidden])) #game-hud-status[data-integrity="strained"] {
+  color: #f0a86f;
+}
+
+.game-screen:has(.ballast-puzzle:not([hidden])) #game-hud-status[data-integrity="critical"] {
+  color: #ef9387;
+  text-shadow: 0 0 9px rgb(239 147 135 / 45%);
+}
+
+.ballast-puzzle--cold #thruster-window-label {
+  color: #e4c487;
+}
+
+@keyframes hull-pressure-pulse {
+  to {
+    text-shadow: 0 0 8px rgb(239 147 135 / 75%);
+  }
 }
 
 .ballast-puzzle--cold .ballast-hud strong:first-child {
@@ -1044,6 +1120,16 @@ h2 span {
   .thruster-timing__track::before,
   .thruster-timing__track span {
     transition-duration: 0.01ms;
+  }
+
+  .hull-pressure strong,
+  .hull-pressure__track > span,
+  .game-screen:has(.ballast-puzzle:not([hidden])) #game-hud-status {
+    transition-duration: 0.01ms;
+  }
+
+  .hull-pressure[data-state="critical"] strong {
+    animation: none;
   }
 }
 

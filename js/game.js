@@ -75,6 +75,7 @@ const ballast = {
   cycles: 0,
   phase: "hot",
   depthMotion: "steady",
+  pressureState: "nominal",
   phaseStartedAt: 0,
   animationFrame: null,
   hotTimer: null,
@@ -326,6 +327,7 @@ function updateThermalStatus(message = "", outcome = "neutral") {
 function resetBallastPuzzle() {
   ballast.depth = 6000;
   ballast.depthMotion = "steady";
+  ballast.pressureState = "nominal";
   ballast.crushDepth = 7400;
   ballast.hull = 100;
   ballast.cycles = 0;
@@ -349,9 +351,32 @@ function renderBallast() {
   const crushPosition = depthToGaugePercent(ballast.crushDepth);
   const approachDepth = ballast.crushDepth - ballast.depth;
   ballast.thrusterWindowOpen = isThrusterWindowOpen(approachDepth);
+  const previousPressureState = ballast.pressureState;
+  const hullPressure = getHullPressure();
+  ballast.pressureState = hullPressure.state;
 
   gameHudDetail.textContent = `CHAMBER ${ballast.depth.toLocaleString()} M`;
   gameHudStatus.textContent = `HULL ${ballast.hull}%`;
+  gameHudStatus.dataset.integrity = ballast.hull <= 50 ? "critical" : ballast.hull <= 75 ? "strained" : "stable";
+  const hullPressureElement = document.querySelector("#hull-pressure");
+  hullPressureElement.dataset.state = hullPressure.state;
+  document.querySelector("#hull-pressure-label").textContent = `${hullPressure.label} · ${hullPressure.percent}%`;
+  document.querySelector("#hull-pressure-meter").style.width = `${hullPressure.percent}%`;
+  const hullPressureMeter = hullPressureElement.querySelector('[role="meter"]');
+  hullPressureMeter.setAttribute("aria-valuenow", String(hullPressure.percent));
+  hullPressureMeter.setAttribute("aria-valuetext", `${hullPressure.label.toLowerCase()} hull pressure, ${hullPressure.percent}% load`);
+  if (
+    ballast.phase === "cold"
+    && hullPressure.state !== previousPressureState
+    && (hullPressure.state === "elevated" || hullPressure.state === "critical")
+  ) {
+    setBallastStatus(
+      hullPressure.state === "critical"
+        ? "WARNING — critical hull pressure. Vent ballast immediately."
+        : "WARNING — hull pressure is elevated. Vent ballast to reduce structural load.",
+      "failure",
+    );
+  }
   document.querySelector("#ballast-temperature").textContent = ballastComplete
     ? "CYCLE COMPLETE"
     : ballast.phase === "hot"
@@ -445,6 +470,34 @@ function depthToGaugePercent(depth) {
   return ((depth - ballastGauge.minimum) / range) * 100;
 }
 
+function getHullPressure() {
+  const depthLoad = Math.min(100, Math.max(0, depthToGaugePercent(ballast.depth)));
+  const crushGap = ballast.crushDepth - ballast.depth;
+  const crushLoad = ballast.phase === "cold"
+    ? Math.min(100, Math.max(
+      0,
+      ((ballastGauge.thrusterWindowStart - crushGap)
+        / (ballastGauge.thrusterWindowStart - ballastGauge.thrusterWindowEnd)) * 100,
+    ))
+    : 0;
+  const percent = Math.round(Math.max(depthLoad, crushLoad));
+  const state = percent >= 85
+    ? "critical"
+    : percent >= 65
+      ? "elevated"
+      : percent >= 40
+        ? "rising"
+        : "nominal";
+  const label = state === "critical"
+    ? "CRITICAL"
+    : state === "elevated"
+      ? "ELEVATED"
+      : state === "rising"
+        ? "RISING"
+        : "NOMINAL";
+  return { percent, state, label };
+}
+
 function moveBallast(direction) {
   if (ballastComplete) return;
   if (!nodeSettingsAreCorrect()) {
@@ -460,17 +513,33 @@ function moveBallast(direction) {
       : "ascending";
   renderBallast();
 
+  let movementMessage;
   if (ballast.phase === "hot") {
-    setBallastStatus(ballast.depth > ballastGauge.lockMaximum
+    movementMessage = ballast.depth > ballastGauge.lockMaximum
       ? `Too deep for the chamber lock. Vent ballast back to ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m.`
       : ballast.depth < ballastGauge.lockMinimum
         ? `Flood ballast to reach the ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m lock window.`
-        : "Lock window reached. Engage the chamber before the temperature cycle.");
+        : "Lock window reached. Engage the chamber before the temperature cycle.";
   } else {
-    setBallastStatus(ballast.depth < ballast.crushDepth - 250
+    movementMessage = ballast.depth < ballast.crushDepth - 250
       ? "Safe depth. Hold above the moving crush line until compression ends."
-      : "WARNING — chamber is close to the moving crush line. Vent ballast now.");
+      : "WARNING — chamber is close to the moving crush line. Vent ballast now.";
   }
+  const pressure = getHullPressure();
+  const pressureMessage = ballast.depth === previousDepth
+    ? "Depth limit reached; hull pressure is unchanged."
+    : direction > 0
+      ? `Hull pressure rising — ${pressure.label.toLowerCase()} at ${pressure.percent}% load.`
+      : `Hull pressure easing — ${pressure.label.toLowerCase()} at ${pressure.percent}% load.`;
+  const warningMessage = pressure.state === "critical"
+    ? "WARNING — critical hull pressure. Vent ballast immediately."
+    : pressure.state === "elevated"
+      ? "WARNING — elevated hull pressure. Vent ballast to reduce structural load."
+      : "";
+  setBallastStatus(
+    [movementMessage, pressureMessage, warningMessage].filter(Boolean).join(" "),
+    warningMessage ? "failure" : "neutral",
+  );
 }
 
 function startHotOpening(message = `HOT EXPANSION — ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m lock window is open.`) {

@@ -161,6 +161,13 @@
             <span>SAFE CRUSH DEPTH <strong id="crush-depth">7,200 M</strong></span>
             <span>CYCLES <strong id="cycle-count">0 / 2</strong></span>
             <span>THRUSTER WINDOW <strong id="thruster-window-label">OFFLINE</strong></span>
+            <span class="hull-pressure" id="hull-pressure" data-state="nominal">
+              <span>HULL PRESSURE</span>
+              <strong id="hull-pressure-label">NOMINAL · 20%</strong>
+              <span class="hull-pressure__track" role="meter" aria-label="Hull pressure load" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20">
+                <span id="hull-pressure-meter"></span>
+              </span>
+            </span>
           </div>
           <div class="chamber-depth-readout" id="chamber-depth-readout" data-motion="steady" aria-live="polite">
             <span>CURRENT CHAMBER DEPTH</span>
