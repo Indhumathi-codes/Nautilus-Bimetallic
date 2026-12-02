@@ -9,6 +9,8 @@ const gameTitle = document.querySelector("#gameplay-title");
 const gameLevelLabel = document.querySelector("#game-level-label");
 const gameHudDetail = document.querySelector("#game-hud-detail");
 const gameHudStatus = document.querySelector("#game-hud-status");
+const ambientIndicator = document.querySelector("#ambient-indicator");
+const ambientTemperatureLabel = document.querySelector("#ambient-temperature");
 const bimetallicRig = document.querySelector(".bimetallic-rig");
 const thermalPuzzle = document.querySelector("#thermal-puzzle");
 const ballastPuzzle = document.querySelector("#ballast-puzzle");
@@ -22,6 +24,12 @@ const thrusterWindowMeter = document.querySelector("#thruster-window-meter");
 const thermalNodes = {
   a: { value: 0, label: document.querySelector("#node-a-temperature") },
   b: { value: 0, label: document.querySelector("#node-b-temperature") },
+};
+const ambient = {
+  phase: "hot",
+  timer: null,
+  interval: 4500,
+  strain: 8,
 };
 const rigTemperatureNames = new Map([[-1, "COLD"], [0, "NEUTRAL"], [1, "HOT"]]);
 const strips = {
@@ -52,6 +60,8 @@ const ballast = {
   phase: "hot",
   phaseStartedAt: 0,
   animationFrame: null,
+  hotTimer: null,
+  chamberLocked: false,
   thrusterWindowOpen: false,
 };
 const ballastGauge = {
@@ -59,6 +69,12 @@ const ballastGauge = {
   maximum: 7600,
   lockMinimum: 6400,
   lockMaximum: 6800,
+  thrusterWindowStart: 650,
+  thrusterWindowEnd: 100,
+};
+const ballastCycleTiming = {
+  hotDuration: 8000,
+  coldDuration: 8000,
 };
 
 let activeLevel = null;
@@ -70,10 +86,40 @@ function stopBallastCycle() {
     window.cancelAnimationFrame(ballast.animationFrame);
     ballast.animationFrame = null;
   }
+  if (ballast.hotTimer !== null) {
+    window.clearTimeout(ballast.hotTimer);
+    ballast.hotTimer = null;
+  }
+}
+
+function stopAmbientCycle() {
+  if (ambient.timer !== null) {
+    window.clearInterval(ambient.timer);
+    ambient.timer = null;
+  }
+}
+
+function setAmbientPhase(phase) {
+  const phaseChanged = ambient.phase !== phase;
+  ambient.phase = phase;
+  const isHot = phase === "hot";
+  ambientIndicator.dataset.temperature = phase;
+  ambientTemperatureLabel.textContent = isHot ? "HOT · EXPANDING" : "COLD · CONTRACTING";
+  gameScreen.dataset.ambient = phase;
+  if (phaseChanged) updateThermalPuzzle();
+}
+
+function startAmbientCycle() {
+  stopAmbientCycle();
+  setAmbientPhase("hot");
+  ambient.timer = window.setInterval(() => {
+    setAmbientPhase(ambient.phase === "hot" ? "cold" : "hot");
+  }, ambient.interval);
 }
 
 function showLevelSelect() {
   stopBallastCycle();
+  stopAmbientCycle();
   intro.hidden = true;
   gameScreen.hidden = true;
   thermalPuzzle.hidden = true;
@@ -87,6 +133,7 @@ function launchLevel(card) {
   if (levelNumber !== 1 && levelNumber !== 2) return;
 
   stopBallastCycle();
+  stopAmbientCycle();
   activeLevel = { number: levelNumber, card };
   thermalComplete = false;
   ballastComplete = false;
@@ -104,6 +151,7 @@ function launchLevel(card) {
 
   if (levelNumber === 1) {
     resetThermalPuzzle();
+    startAmbientCycle();
   } else {
     resetBallastPuzzle();
   }
@@ -133,7 +181,7 @@ function nodeSettingsAreCorrect() {
 }
 
 function stripIsAligned(strip) {
-  return strip.angle === strip.target;
+  return Math.abs(strip.angle - strip.target) <= ambient.strain;
 }
 
 function updateThermalPuzzle() {
@@ -144,8 +192,10 @@ function updateThermalPuzzle() {
   }
 
   const temperatureDifference = thermalNodes.a.value - thermalNodes.b.value;
+  const ambientDirection = ambient.phase === "hot" ? 1 : -1;
   for (const strip of Object.values(strips)) {
-    strip.angle = temperatureDifference * 15 * strip.polarity;
+    strip.angle = temperatureDifference * 15 * strip.polarity
+      + ambientDirection * ambient.strain * strip.polarity;
     strip.element.style.setProperty("--bend", `${strip.angle}deg`);
     strip.angleLabel.textContent = `STRIP ${strip === strips.one ? "01" : "02"} · ${strip.angle}°`;
     strip.latch.setAttribute("aria-pressed", String(strip.locked));
@@ -155,11 +205,13 @@ function updateThermalPuzzle() {
   const latchedCount = Object.values(strips).filter((strip) => strip.locked).length;
   const temperatureA = rigTemperatureNames.get(thermalNodes.a.value);
   const temperatureB = rigTemperatureNames.get(thermalNodes.b.value);
-  gameHudDetail.textContent = `NODES ${temperatureA} / ${temperatureB}`;
-  gameHudStatus.textContent = thermalComplete ? "CIRCUIT ONLINE" : `${latchedCount} / 2 LATCHES`;
-  rigFeedback.textContent = nodeSettingsAreCorrect()
-    ? "THERMAL DIFFERENTIAL LOCKED — Strip 01 +30° · Strip 02 −30° · chamber control aligned."
-    : `THERMAL OUTPUT — Strip 01 ${strips.one.angle}° · Strip 02 ${strips.two.angle}°. Align both strips at +30° / −30°.`;
+  if (activeLevel?.number === 1) {
+    gameHudDetail.textContent = `NODES ${temperatureA} / ${temperatureB}`;
+    gameHudStatus.textContent = thermalComplete ? "CIRCUIT ONLINE" : `${latchedCount} / 2 LATCHES`;
+    rigFeedback.textContent = nodeSettingsAreCorrect()
+      ? `THERMAL DIFFERENTIAL LOCKED — ambient ${ambient.phase.toUpperCase()} ${ambient.phase === "hot" ? "expands" : "contracts"} strips. Chamber control aligned.`
+      : `AMBIENT ${ambient.phase.toUpperCase()} · ${ambient.phase === "hot" ? "EXPANSION" : "CONTRACTION"} — Strip 01 ${strips.one.angle}° · Strip 02 ${strips.two.angle}°. Set Node A HOT and Node B COLD to align.`;
+  }
 }
 
 function updateThermalStatus() {
@@ -182,12 +234,12 @@ function resetBallastPuzzle() {
   ballast.cycles = 0;
   ballast.phase = "hot";
   ballast.phaseStartedAt = 0;
+  ballast.chamberLocked = false;
   ballast.thrusterWindowOpen = false;
   ballastComplete = false;
-  setBallastStatus(
-    `Reach ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m during the HOT opening, then lock the chamber.`,
+  startHotOpening(
+    `Reach ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m and lock before HOT expansion ends.`,
   );
-  renderBallast();
 }
 
 function setBallastStatus(message, outcome = "neutral") {
@@ -201,15 +253,26 @@ function renderBallast() {
 
   gameHudDetail.textContent = `CHAMBER ${ballast.depth.toLocaleString()} M`;
   gameHudStatus.textContent = `HULL ${ballast.hull}%`;
-  document.querySelector("#ballast-temperature").textContent =
-    ballast.phase === "hot" ? "HOT · OPENING" : "COLD · COMPRESSING";
+  document.querySelector("#ballast-temperature").textContent = ballastComplete
+    ? "CYCLE COMPLETE"
+    : ballast.phase === "hot"
+      ? "HOT · OPENING"
+      : "COLD · COMPRESSING";
+  setAmbientPhase(ballast.phase);
   document.querySelector("#crush-depth").textContent = `${ballast.crushDepth.toLocaleString()} M`;
-  document.querySelector("#cycle-count").textContent = `${ballast.cycles} / 2`;
+  const activeCycle = Math.min(ballast.cycles + 1, 2);
+  document.querySelector("#cycle-count").textContent = ballastComplete
+    ? `${ballast.cycles} / 2 COMPLETE`
+    : `${ballast.cycles} / 2 COMPLETE · RUN ${activeCycle} / 2`;
   thrusterWindowLabel.textContent = ballast.thrusterWindowOpen ? "OPEN · FIRE NOW" : "OFFLINE";
   thrusterCountdown.textContent = ballast.thrusterWindowOpen ? "WINDOW OPEN" : "WAIT FOR WINDOW";
   const approachDepth = ballast.crushDepth - ballast.depth;
   const timingPercent = ballast.thrusterWindowOpen
-    ? Math.min(100, Math.max(0, ((400 - approachDepth) / 300) * 100))
+    ? Math.min(100, Math.max(
+      0,
+      ((ballastGauge.thrusterWindowStart - approachDepth)
+        / (ballastGauge.thrusterWindowStart - ballastGauge.thrusterWindowEnd)) * 100,
+    ))
     : 0;
   thrusterWindowMeter.style.width = `${timingPercent}%`;
   document.querySelector("#chamber-depth-label").textContent = `${ballast.depth.toLocaleString()} M`;
@@ -224,7 +287,7 @@ function renderBallast() {
   ballastPuzzle.classList.toggle("ballast-puzzle--cold", ballast.phase === "cold");
   document.querySelector("#ballast-flood").disabled = ballastComplete;
   document.querySelector("#ballast-vent").disabled = ballastComplete;
-  document.querySelector("#chamber-lock").disabled = ballastComplete;
+  document.querySelector("#chamber-lock").disabled = ballastComplete || ballast.chamberLocked || ballast.phase === "cold";
   thrusterFireButton.disabled = ballastComplete || !ballast.thrusterWindowOpen;
 }
 
@@ -255,12 +318,28 @@ function moveBallast(direction) {
   }
 }
 
+function startHotOpening(message = `HOT EXPANSION — ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m lock window is open.`) {
+  stopBallastCycle();
+  ballast.phase = "hot";
+  ballast.chamberLocked = false;
+  ballast.thrusterWindowOpen = false;
+  ballast.crushDepth = 7400;
+  setBallastStatus(message);
+  renderBallast();
+  ballast.hotTimer = window.setTimeout(startColdCompression, ballastCycleTiming.hotDuration);
+}
+
 function startColdCompression() {
+  ballast.hotTimer = null;
   ballast.phase = "cold";
   ballast.phaseStartedAt = performance.now();
   ballast.crushDepth = 7400;
   ballast.thrusterWindowOpen = false;
-  setBallastStatus("COLD COMPRESSION — vent ballast as the crush gradient descends.");
+  setBallastStatus(
+    ballast.chamberLocked
+      ? "COLD COMPRESSION — vent ballast and fire thrusters inside the moving crush window."
+      : "COLD CONTRACTION — the chamber was not locked during HOT expansion. Survive the descent and prepare for the next HOT window.",
+  );
   renderBallast();
   ballast.animationFrame = window.requestAnimationFrame(updateColdCompression);
 }
@@ -268,38 +347,38 @@ function startColdCompression() {
 function finishBallastCycle(successMessage) {
   stopBallastCycle();
   ballast.cycles += 1;
+  ballast.chamberLocked = false;
   ballast.thrusterWindowOpen = false;
   if (ballast.cycles === 2) {
     ballastComplete = true;
+    ballast.phase = "hot";
     setBallastStatus(`${successMessage} Both temperature cycles survived. Level complete.`, "success");
+    renderBallast();
   } else {
-    setBallastStatus(
-      `${successMessage} Flood ballast back to ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m for the next cycle.`,
-      "success",
+    startHotOpening(
+      `${successMessage} Cycle ${ballast.cycles} complete. Flood to ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m and lock for the next run.`,
     );
+    ballastStatus.dataset.outcome = "success";
   }
-  ballast.phase = "hot";
-  ballast.crushDepth = 7400;
-  renderBallast();
 }
 
 function failBallastCycle(message) {
   stopBallastCycle();
   ballast.hull = Math.max(0, ballast.hull - 25);
-  ballast.phase = "hot";
-  ballast.crushDepth = 7400;
+  ballast.chamberLocked = false;
   ballast.thrusterWindowOpen = false;
-  setBallastStatus(`${message} Chamber depth is preserved. Adjust ballast and retry.`, "failure");
-  renderBallast();
+  startHotOpening(`${message} Hull ${ballast.hull}%. Chamber depth is preserved. Adjust ballast and lock during HOT to retry.`);
+  ballastStatus.dataset.outcome = "failure";
 }
 
 function updateColdCompression() {
-  const cycleDuration = 8000;
+  const cycleDuration = ballastCycleTiming.coldDuration;
   const elapsed = performance.now() - ballast.phaseStartedAt;
   const progress = Math.min(1, elapsed / cycleDuration);
   ballast.crushDepth = Math.round(7400 - progress * 1300);
   const approachDepth = ballast.crushDepth - ballast.depth;
-  ballast.thrusterWindowOpen = approachDepth <= 400 && approachDepth > 100;
+  ballast.thrusterWindowOpen = approachDepth <= ballastGauge.thrusterWindowStart
+    && approachDepth > ballastGauge.thrusterWindowEnd;
 
   renderBallast();
   const gauge = document.querySelector("#ballast-gauge");
@@ -308,7 +387,8 @@ function updateColdCompression() {
   const chamberPosition = (depthToGaugePercent(ballast.depth) / 100) * gaugeHeight;
   const crushPosition = (depthToGaugePercent(ballast.crushDepth) / 100) * gaugeHeight;
   const contactDistance = chamberMarker.offsetHeight / 2 + 1;
-  const crushTouchesChamber = crushPosition <= chamberPosition + contactDistance;
+  const crushTouchesChamber = ballast.chamberLocked
+    && crushPosition <= chamberPosition + contactDistance;
 
   if (crushTouchesChamber) {
     failBallastCycle(`FAILURE — the crush zone reached the chamber at ${ballast.depth.toLocaleString()} m before the thrusters fired.`);
@@ -316,7 +396,11 @@ function updateColdCompression() {
   }
 
   if (progress === 1) {
-    failBallastCycle("FAILURE — the thruster window passed without a pulse.");
+    if (ballast.chamberLocked) {
+      failBallastCycle("FAILURE — the thruster window passed without a pulse.");
+    } else {
+      startHotOpening("COLD cycle complete — no chamber was locked. Prepare the ballast for the next HOT window.");
+    }
     return;
   }
 
@@ -396,8 +480,8 @@ document.querySelector("#ballast-flood").addEventListener("click", () => moveBal
 document.querySelector("#ballast-vent").addEventListener("click", () => moveBallast(-1));
 document.querySelector("#chamber-lock").addEventListener("click", () => {
   if (ballastComplete) return;
-  if (ballast.phase !== "hot") {
-    setBallastStatus("The chamber is already cycling. Vent ballast until the compression ends.");
+  if (ballast.phase !== "hot" || ballast.chamberLocked) {
+    setBallastStatus("The chamber cannot be locked now. Wait for the next HOT opening.");
     return;
   }
   if (!nodeSettingsAreCorrect() || !Object.values(strips).every(stripIsAligned)) {
@@ -411,7 +495,9 @@ document.querySelector("#chamber-lock").addEventListener("click", () => {
     );
     return;
   }
-  startColdCompression();
+  ballast.chamberLocked = true;
+  setBallastStatus("CHAMBER LOCKED — HOT expansion continues. COLD compression begins automatically.");
+  renderBallast();
 });
 thrusterFireButton.addEventListener("click", fireThrusters);
 
