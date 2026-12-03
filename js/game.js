@@ -373,7 +373,10 @@ async function launchLevel(card) {
     gameLevelLabel.textContent = `LEVEL ${String(levelNumber).padStart(2, "0")}`;
     resetLevelGameplay(levelNumber);
   });
-  if (transitioned) gameplayBackButton.focus();
+  if (transitioned) {
+    updateAmbientAudio();
+    gameplayBackButton.focus();
+  }
 }
 
 function resetLevelGameplay(levelNumber) {
@@ -445,8 +448,12 @@ function nodeSettingsAreCorrect() {
   return thermalNodes.a.value === 1 && thermalNodes.b.value === -1;
 }
 
+function currentStripAngle(strip) {
+  return thermalNodes[strip.node].value * 30;
+}
+
 function stripIsAligned(strip) {
-  return strip.angle === strip.target;
+  return currentStripAngle(strip) === strip.target;
 }
 
 function stripMeetsTemperatureThreshold(strip) {
@@ -458,7 +465,8 @@ function stripMeetsTemperatureThreshold(strip) {
 
 function stripReadinessFailure(strip) {
   const temperature = rigTemperatureCelsius.get(thermalNodes[strip.node].value);
-  const angleText = `${strip.angle > 0 ? "+" : ""}${strip.angle}°`;
+  const angle = currentStripAngle(strip);
+  const angleText = `${angle > 0 ? "+" : ""}${angle}°`;
   const targetText = `${strip.target > 0 ? "+" : ""}${strip.target}°`;
   const stripNumber = strip === strips.one ? "1" : "2";
   const nodeName = strip.node.toUpperCase();
@@ -502,7 +510,7 @@ function updateThermalPuzzle() {
 
   for (const [stripKey, strip] of Object.entries(strips)) {
     const nodeTemperature = thermalNodes[strip.node].value;
-    strip.angle = nodeTemperature * 30;
+    strip.angle = currentStripAngle(strip);
     strip.element.dataset.temperature = rigTemperatureNames.get(nodeTemperature).toLowerCase();
     strip.element.style.setProperty("--bend", `${strip.angle}deg`);
     const temperature = rigTemperatureCelsius.get(nodeTemperature);
@@ -1023,7 +1031,7 @@ document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
   const control = event.target.closest("button, a, [role='button']");
   if (!control || control === soundToggle || control.matches(":disabled")) return;
-  if (!sound.started || (sound.enabled && sound.context && sound.context.state !== "running")) {
+  if (sound.enabled && (!sound.started || (sound.context && sound.context.state !== "running"))) {
     void startSound().then((started) => {
       if (started && sound.enabled) playButtonSound();
     });
