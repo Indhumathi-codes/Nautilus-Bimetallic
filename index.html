@@ -51,8 +51,8 @@
         <p class="eyebrow"><span class="eyebrow__line"></span> AN ABYSSAL EXPEDITION</p>
         <h1 id="game-title">NAUTILUS<br><span>BIMETALLIC</span></h1>
         <p class="intro__copy">
-          Far below the reach of sunlight, something is waiting.
-          Take the submersible down and discover what the abyss has kept.
+          You are the engineer aboard the NAUTILUS, a deep-ocean research submarine.
+          Keep the vessel alive on two descents into the unknown.
         </p>
         <button class="start-button" id="start-button" type="button">
           <span>START GAME</span>
@@ -84,6 +84,30 @@
           </article>
         </div>
         <button class="back-button" id="back-button" type="button">← BACK TO TITLE</button>
+      </section>
+
+      <section class="mission-briefing" id="mission-briefing" aria-labelledby="briefing-title" hidden>
+        <p class="eyebrow"><span class="eyebrow__line"></span> MISSION BRIEFING</p>
+        <p class="mission-briefing__sector" id="briefing-sector"></p>
+        <h2 id="briefing-title" tabindex="-1"></h2>
+        <p class="mission-briefing__story" id="briefing-story"></p>
+        <div class="mission-briefing__details">
+          <section>
+            <h3>MISSION OBJECTIVE</h3>
+            <p id="briefing-objective"></p>
+          </section>
+          <section>
+            <h3>CONTROLS</h3>
+            <p id="briefing-instructions"></p>
+          </section>
+        </div>
+        <div class="mission-briefing__actions">
+          <button class="start-button" id="briefing-begin" type="button">
+            <span>BEGIN DESCENT</span>
+            <span class="start-button__arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="back-button" id="briefing-back" type="button">← BACK TO SECTORS</button>
+        </div>
       </section>
 
       <section class="game-screen" id="game-screen" aria-labelledby="gameplay-title" hidden>
@@ -224,7 +248,7 @@
         <section class="victory-screen" id="victory-screen" aria-labelledby="victory-title" aria-live="polite" hidden>
           <p class="eyebrow"><span class="eyebrow__line"></span> EXPEDITION LOG UPDATED</p>
           <p class="victory-screen__level" id="victory-level"></p>
-          <h2 id="victory-title">EXPEDITION COMPLETE</h2>
+          <h2 id="victory-title" tabindex="-1">EXPEDITION COMPLETE</h2>
           <p class="victory-screen__message" id="victory-message"></p>
           <div class="victory-screen__actions">
             <button class="start-button" id="replay-level" type="button">

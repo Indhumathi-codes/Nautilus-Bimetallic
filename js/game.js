@@ -1,18 +1,29 @@
 const intro = document.querySelector("#intro");
 const levelSelect = document.querySelector("#level-select");
+const missionBriefing = document.querySelector("#mission-briefing");
 const gameScreen = document.querySelector("#game-screen");
 const gameScreenHeader = document.querySelector(".game-screen__header");
 const gameHud = document.querySelector(".game-hud");
 const victoryScreen = document.querySelector("#victory-screen");
 const victoryLevel = document.querySelector("#victory-level");
+const victoryTitle = document.querySelector("#victory-title");
 const victoryMessage = document.querySelector("#victory-message");
 const startButton = document.querySelector("#start-button");
 const titleBackButton = document.querySelector("#back-button");
+const briefingBeginButton = document.querySelector("#briefing-begin");
+const briefingBackButton = document.querySelector("#briefing-back");
 const gameplayBackButton = document.querySelector("#gameplay-back");
 const replayLevelButton = document.querySelector("#replay-level");
 const victoryReturnButton = document.querySelector("#victory-return");
 const soundToggle = document.querySelector("#sound-toggle");
 const levelCards = [...document.querySelectorAll(".level-card")];
+const briefingContent = {
+  sector: document.querySelector("#briefing-sector"),
+  title: document.querySelector("#briefing-title"),
+  story: document.querySelector("#briefing-story"),
+  objective: document.querySelector("#briefing-objective"),
+  instructions: document.querySelector("#briefing-instructions"),
+};
 const gameTitle = document.querySelector("#gameplay-title");
 const gameLevelLabel = document.querySelector("#game-level-label");
 const gameHudDetail = document.querySelector("#game-hud-detail");
@@ -132,9 +143,11 @@ const sound = {
 };
 
 let activeLevel = null;
+let pendingLevel = null;
 let thermalComplete = false;
 let ballastComplete = false;
 let navigationTransition = false;
+let levelAdvanceTimer = null;
 
 function fadeOutScreen(screen) {
   screen.classList.remove("screen-exiting");
@@ -346,6 +359,7 @@ function startAmbientCycle() {
 
 async function showLevelSelect() {
   if (navigationTransition) return;
+  clearLevelAdvanceTimer();
   const transitioned = await transitionScreens(gameScreen, levelSelect, () => {
     stopBallastCycle();
     stopAmbientCycle();
@@ -363,15 +377,36 @@ async function launchLevel(card) {
   const levelNumber = Number(card.dataset.level);
   if ((levelNumber !== 1 && levelNumber !== 2) || navigationTransition) return;
 
-  const transitioned = await transitionScreens(levelSelect, gameScreen, () => {
-    activeLevel = { number: levelNumber, card };
-    levelCards.forEach((levelCard) => {
-      levelCard.setAttribute("aria-pressed", String(levelCard === card));
-    });
+  const transitioned = await transitionScreens(levelSelect, missionBriefing, () => {
+    pendingLevel = { number: levelNumber, card };
+    prepareMissionBriefing(levelNumber, false);
+  });
+  if (transitioned) briefingContent.title.focus();
+}
 
-    gameTitle.textContent = levelNumber === 1 ? "THE TWILIGHT SHELF" : "THE ABYSSAL TRENCH";
-    gameLevelLabel.textContent = `LEVEL ${String(levelNumber).padStart(2, "0")}`;
-    resetLevelGameplay(levelNumber);
+function prepareMissionBriefing(levelNumber, automaticEntry) {
+  const levelOne = levelNumber === 1;
+  briefingContent.sector.textContent = `DESCENT ${String(levelNumber).padStart(2, "0")} · ${levelOne ? "1,200 M" : "6,000 M"}`;
+  briefingContent.title.textContent = levelOne ? "THERMAL CONTROL FAILURE" : "CRUSH DEPTH APPROACHING";
+  briefingContent.story.textContent = levelOne
+    ? "A damaged thermal-control system is twisting the NAUTILUS's hull as it crosses the Twilight Shelf. The paired bimetallic strips bend with temperature; calibrating both restores a balanced frame before the deeper drop."
+    : "At 6,000 m, trench pressure is compressing the hull and the crush line is closing in. Ballast control keeps the sub inside a safe depth window; precisely timed thrusters are the only way through each compression cycle.";
+  briefingContent.objective.textContent = levelOne
+    ? "Set Strip 01 to HOT and +30°, Strip 02 to COLD and −30°, then secure both latches."
+    : "Survive two cycles: lock between 6,400–6,800 m during HOT, then fire in the COLD thruster window.";
+  briefingContent.instructions.textContent = levelOne
+    ? "Use BEND + / − at Node A for Strip 01 and Node B for Strip 02. Each strip has its own latch."
+    : "FLOOD descends +200 m; VENT rises −200 m. Lock in the safe depth band, then fire only when the window opens.";
+  missionBriefing.dataset.entry = automaticEntry ? "automatic" : "selection";
+}
+
+async function beginBriefedLevel() {
+  if (!pendingLevel || navigationTransition) return;
+  const { number, card } = pendingLevel;
+  const transitioned = await transitionScreens(missionBriefing, gameScreen, () => {
+    pendingLevel = null;
+    delete missionBriefing.dataset.entry;
+    prepareLevel(number, card);
   });
   if (transitioned) {
     updateAmbientAudio();
@@ -379,7 +414,57 @@ async function launchLevel(card) {
   }
 }
 
+async function returnToLevelSelect() {
+  if (navigationTransition) return;
+  const transitioned = await transitionScreens(missionBriefing, levelSelect, () => {
+    pendingLevel = null;
+    delete missionBriefing.dataset.entry;
+  });
+  if (transitioned) (activeLevel?.card ?? levelCards[0]).focus();
+}
+
+function prepareLevel(levelNumber, card) {
+  activeLevel = { number: levelNumber, card };
+  levelCards.forEach((levelCard) => {
+    levelCard.setAttribute("aria-pressed", String(levelCard === card));
+  });
+
+  gameTitle.textContent = levelNumber === 1 ? "THE TWILIGHT SHELF" : "THE ABYSSAL TRENCH";
+  gameLevelLabel.textContent = `LEVEL ${String(levelNumber).padStart(2, "0")}`;
+  resetLevelGameplay(levelNumber);
+}
+
+async function advanceToLevelTwo() {
+  if (activeLevel?.number !== 1 || victoryScreen.hidden) return;
+  const levelTwoCard = levelCards.find((card) => card.dataset.level === "2");
+  if (!levelTwoCard) throw new Error("Unable to advance: Level 2 is missing from the level list.");
+
+  const transitioned = await transitionScreens(gameScreen, missionBriefing, () => {
+    pendingLevel = { number: 2, card: levelTwoCard };
+    prepareMissionBriefing(2, true);
+  });
+  if (!transitioned) {
+    if (activeLevel?.number === 1 && !victoryScreen.hidden) {
+      levelAdvanceTimer = window.setTimeout(() => {
+        levelAdvanceTimer = null;
+        void advanceToLevelTwo();
+      }, 120);
+    }
+    return;
+  }
+  updateAmbientAudio();
+  briefingContent.title.focus();
+}
+
+function clearLevelAdvanceTimer() {
+  if (levelAdvanceTimer !== null) {
+    window.clearTimeout(levelAdvanceTimer);
+    levelAdvanceTimer = null;
+  }
+}
+
 function resetLevelGameplay(levelNumber) {
+  clearLevelAdvanceTimer();
   stopBallastCycle();
   stopAmbientCycle();
   thermalComplete = false;
@@ -387,6 +472,8 @@ function resetLevelGameplay(levelNumber) {
   gameScreenHeader.hidden = false;
   gameHud.hidden = false;
   victoryScreen.hidden = true;
+  victoryTitle.textContent = "EXPEDITION COMPLETE";
+  delete victoryScreen.dataset.autoAdvance;
   thermalPuzzle.hidden = levelNumber !== 1;
   ballastPuzzle.hidden = levelNumber !== 2;
   bimetallicRig.hidden = levelNumber !== 1;
@@ -403,16 +490,35 @@ function resetLevelGameplay(levelNumber) {
 
 function showVictoryScreen(message) {
   if (victoryScreen.hidden === false) return;
+  const advancesAutomatically = activeLevel.number === 1;
   stopAmbientCycle();
   gameScreenHeader.hidden = true;
   gameHud.hidden = true;
   bimetallicRig.hidden = true;
   thermalPuzzle.hidden = true;
   ballastPuzzle.hidden = true;
-  victoryLevel.textContent = activeLevel.number === 1 ? "THE TWILIGHT SHELF" : "THE ABYSSAL TRENCH";
-  victoryMessage.textContent = message;
+  if (advancesAutomatically) {
+    victoryScreen.dataset.autoAdvance = "true";
+    victoryLevel.textContent = "THE TWILIGHT SHELF · DESCENT 01";
+    victoryTitle.textContent = "SECTOR SECURED";
+    victoryMessage.textContent = "Circuit online. Preparing automatic descent to the Abyssal Trench.";
+  } else {
+    delete victoryScreen.dataset.autoAdvance;
+    victoryLevel.textContent = "THE ABYSSAL TRENCH";
+    victoryTitle.textContent = "EXPEDITION COMPLETE";
+    victoryMessage.textContent = message;
+  }
   victoryScreen.hidden = false;
-  replayLevelButton.focus();
+  if (advancesAutomatically) {
+    victoryTitle.focus();
+    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1450;
+    levelAdvanceTimer = window.setTimeout(() => {
+      levelAdvanceTimer = null;
+      void advanceToLevelTwo();
+    }, delay);
+  } else {
+    replayLevelButton.focus();
+  }
 }
 
 function replayCurrentLevel() {
@@ -942,6 +1048,8 @@ titleBackButton.addEventListener("click", async () => {
 gameplayBackButton.addEventListener("click", showLevelSelect);
 replayLevelButton.addEventListener("click", replayCurrentLevel);
 victoryReturnButton.addEventListener("click", showLevelSelect);
+briefingBeginButton.addEventListener("click", beginBriefedLevel);
+briefingBackButton.addEventListener("click", returnToLevelSelect);
 
 levelCards.forEach((card) => {
   card.addEventListener("click", () => launchLevel(card));
