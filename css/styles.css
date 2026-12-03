@@ -30,9 +30,10 @@ a {
 }
 
 button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 5px;
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid #a4e7c9;
+  outline-offset: 3px;
 }
 
 .abyss {
@@ -356,8 +357,8 @@ h2 span {
 }
 
 .level-card:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 4px;
+  outline: 3px solid #a4e7c9;
+  outline-offset: 3px;
 }
 
 .level-selection-status {
@@ -389,7 +390,7 @@ h2 span {
 }
 
 .level-card__depth {
-  color: #88a09e;
+  color: #a7bbb7;
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.1em;
@@ -867,9 +868,9 @@ h2 span {
   position: absolute;
   top: -13px;
   left: 50%;
-  color: #9fb6b0;
+  color: #b0c5c0;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 9px;
   font-weight: 400;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -925,7 +926,7 @@ h2 span {
   flex-direction: column;
   gap: 5px;
   margin: 0;
-  color: #96aaa5;
+  color: #a7bbb7;
 }
 
 .strip-control > p strong {
@@ -941,9 +942,9 @@ h2 span {
 }
 
 .strip-state {
-  color: #91aaa4;
+  color: #a7bbb7;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.08em;
   transition: color 180ms ease, text-shadow 180ms ease;
 }
@@ -962,9 +963,9 @@ h2 span {
 .latch-button {
   min-height: 36px;
   padding: 8px 11px;
-  border: 1px solid rgb(117 216 198 / 46%);
-  background: rgb(117 216 198 / 6%);
-  color: #dcedea;
+  border: 1px solid rgb(117 216 198 / 60%);
+  background: rgb(117 216 198 / 8%);
+  color: #eaf5f2;
   cursor: pointer;
   font-family: var(--mono);
   font-size: 9px;
@@ -1034,7 +1035,7 @@ h2 span {
 .puzzle-button:disabled,
 .latch-button:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.72;
   filter: saturate(0.7);
 }
 
@@ -1098,7 +1099,7 @@ h2 span {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
-  color: #91aaa4;
+  color: #a7bbb7;
 }
 
 .ballast-hud span {
@@ -1113,7 +1114,7 @@ h2 span {
 }
 
 .ballast-hud span:last-child strong {
-  color: #91aaa4;
+  color: #a7bbb7;
 }
 
 .ballast-hud .hull-pressure {
@@ -1210,14 +1211,14 @@ h2 span {
   align-items: center;
   gap: 12px;
   margin-top: 12px;
-  color: #91aaa4;
+  color: #a7bbb7;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.1em;
 }
 
 .thruster-timing strong {
-  color: #91aaa4;
+  color: #a7bbb7;
   font-weight: 400;
 }
 
@@ -1326,8 +1327,8 @@ h2 span {
 }
 
 .thruster-button:disabled {
-  border-color: rgb(135 177 169 / 26%);
-  color: #748d88;
+  border-color: rgb(135 177 169 / 42%);
+  color: #a7bbb7;
   animation: none;
   box-shadow: none;
 }
@@ -1345,9 +1346,9 @@ h2 span {
 }
 
 .chamber-depth-readout > span:first-child {
-  color: #9ab0aa;
+  color: #a7bbb7;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.14em;
 }
 
@@ -1363,9 +1364,9 @@ h2 span {
 }
 
 .depth-motion-label {
-  color: #91aaa4;
+  color: #a7bbb7;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.1em;
   transition: color 220ms ease;
 }
@@ -1407,9 +1408,9 @@ h2 span {
   position: absolute;
   z-index: 2;
   left: 8px;
-  color: #91aaa4;
+  color: #a7bbb7;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 9px;
 }
 
 .gauge-label--top {
@@ -1455,7 +1456,7 @@ h2 span {
   background: rgb(4 28 31 / 78%);
   color: #a6e2d0;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.1em;
   text-shadow: 0 0 8px rgb(117 216 198 / 24%);
 }
@@ -1500,7 +1501,7 @@ h2 span {
   background: rgb(48 13 19 / 82%);
   color: #ffc0b4;
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 9px;
   letter-spacing: 0.12em;
   text-shadow: 0 0 8px rgb(255 136 117 / 42%);
   box-shadow: 0 0 12px rgb(216 85 76 / 20%);
@@ -1666,8 +1667,8 @@ h2 span {
 }
 
 .ballast-controls .puzzle-button span {
-  color: #91aaa4;
-  font-size: 8px;
+  color: #a7bbb7;
+  font-size: 9px;
 }
 
 .ballast-controls .latch-button {
@@ -1900,7 +1901,7 @@ h2 span {
     min-width: 0;
     flex: 1 1 0;
     padding: 6px 3px;
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .rig-strip {
@@ -1948,7 +1949,7 @@ h2 span {
     top: -29px;
     padding: 0 4px;
     background: rgb(4 16 21 / 96%);
-    font-size: 7px;
+    font-size: 8px;
     transform: translateX(-50%);
   }
 }
@@ -2022,7 +2023,7 @@ h2 span {
   }
 
   .ballast-hud {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .ballast-controls {
