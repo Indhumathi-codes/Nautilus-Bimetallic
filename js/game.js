@@ -34,6 +34,25 @@ const thrusterWindowLabel = document.querySelector("#thruster-window-label");
 const thrusterCountdown = document.querySelector("#thruster-countdown");
 const thrusterWindowTrack = document.querySelector(".thruster-timing__track");
 const thrusterWindowMeter = document.querySelector("#thruster-window-meter");
+const ballastView = {
+  hullPressure: document.querySelector("#hull-pressure"),
+  hullPressureLabel: document.querySelector("#hull-pressure-label"),
+  hullPressureMeter: document.querySelector("#hull-pressure-meter"),
+  hullPressureMeterTrack: document.querySelector("#hull-pressure [role='meter']"),
+  temperature: document.querySelector("#ballast-temperature"),
+  crushDepth: document.querySelector("#crush-depth"),
+  cycleCount: document.querySelector("#cycle-count"),
+  chamberDepthLabel: document.querySelector("#chamber-depth-label"),
+  chamberDepthCurrent: document.querySelector("#chamber-depth-current"),
+  chamberDepthReadout: document.querySelector("#chamber-depth-readout"),
+  depthMotionLabel: document.querySelector("#depth-motion-label"),
+  gauge: document.querySelector("#ballast-gauge"),
+  chamberMarker: document.querySelector("#chamber-marker"),
+  crushBand: document.querySelector("#crush-band"),
+  floodButton: document.querySelector("#ballast-flood"),
+  ventButton: document.querySelector("#ballast-vent"),
+  chamberLockButton: document.querySelector("#chamber-lock"),
+};
 const thermalNodes = {
   a: { value: 0, label: document.querySelector("#node-a-temperature") },
   b: { value: 0, label: document.querySelector("#node-b-temperature") },
@@ -98,6 +117,7 @@ const ballastGauge = {
   thrusterWindowStart: 650,
   thrusterWindowEnd: 100,
 };
+const ballastDepthRange = ballastGauge.maximum - ballastGauge.minimum;
 const ballastCycleTiming = {
   hotDuration: 8000,
   coldDuration: 8000,
@@ -307,13 +327,13 @@ function updateSoundControl() {
 }
 
 function setAmbientPhase(phase) {
-  const phaseChanged = ambient.phase !== phase;
+  if (ambient.phase === phase) return;
   ambient.phase = phase;
   const isHot = phase === "hot";
   ambientIndicator.dataset.temperature = phase;
   ambientTemperatureLabel.textContent = isHot ? "HOT · EXPANDING" : "COLD · CONTRACTING";
   gameScreen.dataset.ambient = phase;
-  if (phaseChanged) updateThermalPuzzle();
+  updateThermalPuzzle();
 }
 
 function startAmbientCycle() {
@@ -569,25 +589,50 @@ function setBallastStatus(message, outcome = "neutral") {
   ballastStatus.dataset.outcome = outcome;
 }
 
+function setTextContentIfChanged(element, value) {
+  if (element.textContent !== value) element.textContent = value;
+}
+
+function setAttributeIfChanged(element, name, value) {
+  if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
+
+function setDataIfChanged(element, name, value) {
+  if (element.dataset[name] !== value) element.dataset[name] = value;
+}
+
+function setStylePropertyIfChanged(element, name, value) {
+  if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
+}
+
+function setDisabledIfChanged(element, disabled) {
+  if (element.disabled !== disabled) element.disabled = disabled;
+}
+
 function renderBallast() {
   const depthPosition = depthToGaugePercent(ballast.depth);
   const crushPosition = depthToGaugePercent(ballast.crushDepth);
   const approachDepth = ballast.crushDepth - ballast.depth;
   ballast.thrusterWindowOpen = isThrusterWindowOpen(approachDepth);
   const previousPressureState = ballast.pressureState;
-  const hullPressure = getHullPressure();
+  const hullPressure = getHullPressure(depthPosition);
   ballast.pressureState = hullPressure.state;
 
-  gameHudDetail.textContent = `CHAMBER ${ballast.depth.toLocaleString()} M`;
-  gameHudStatus.textContent = `HULL ${ballast.hull}%`;
-  gameHudStatus.dataset.integrity = ballast.hull <= 50 ? "critical" : ballast.hull <= 75 ? "strained" : "stable";
-  const hullPressureElement = document.querySelector("#hull-pressure");
-  hullPressureElement.dataset.state = hullPressure.state;
-  document.querySelector("#hull-pressure-label").textContent = `${hullPressure.label} · ${hullPressure.percent}%`;
-  document.querySelector("#hull-pressure-meter").style.width = `${hullPressure.percent}%`;
-  const hullPressureMeter = hullPressureElement.querySelector('[role="meter"]');
-  hullPressureMeter.setAttribute("aria-valuenow", String(hullPressure.percent));
-  hullPressureMeter.setAttribute("aria-valuetext", `${hullPressure.label.toLowerCase()} hull pressure, ${hullPressure.percent}% load`);
+  const depthText = ballast.depth.toLocaleString();
+  const crushDepthText = ballast.crushDepth.toLocaleString();
+  const crushGapText = Math.max(0, approachDepth).toLocaleString();
+  setTextContentIfChanged(gameHudDetail, `CHAMBER ${depthText} M`);
+  setTextContentIfChanged(gameHudStatus, `HULL ${ballast.hull}%`);
+  setDataIfChanged(gameHudStatus, "integrity", ballast.hull <= 50 ? "critical" : ballast.hull <= 75 ? "strained" : "stable");
+  setDataIfChanged(ballastView.hullPressure, "state", hullPressure.state);
+  setTextContentIfChanged(ballastView.hullPressureLabel, `${hullPressure.label} · ${hullPressure.percent}%`);
+  setStylePropertyIfChanged(ballastView.hullPressureMeter, "width", `${hullPressure.percent}%`);
+  setAttributeIfChanged(ballastView.hullPressureMeterTrack, "aria-valuenow", String(hullPressure.percent));
+  setAttributeIfChanged(
+    ballastView.hullPressureMeterTrack,
+    "aria-valuetext",
+    `${hullPressure.label.toLowerCase()} hull pressure, ${hullPressure.percent}% load`,
+  );
   if (
     ballast.phase === "cold"
     && hullPressure.state !== previousPressureState
@@ -600,21 +645,20 @@ function renderBallast() {
       "failure",
     );
   }
-  document.querySelector("#ballast-temperature").textContent = ballastComplete
+  setTextContentIfChanged(ballastView.temperature, ballastComplete
     ? "CYCLE COMPLETE"
     : ballast.phase === "hot"
       ? "HOT · OPENING"
-      : "COLD · COMPRESSING";
+      : "COLD · COMPRESSING");
   setAmbientPhase(ballast.phase);
-  document.querySelector("#crush-depth").textContent = `${ballast.crushDepth.toLocaleString()} M`;
+  setTextContentIfChanged(ballastView.crushDepth, `${crushDepthText} M`);
   const activeCycle = Math.min(ballast.cycles + 1, 2);
-  document.querySelector("#cycle-count").textContent = ballastComplete
+  setTextContentIfChanged(ballastView.cycleCount, ballastComplete
     ? `${ballast.cycles} / 2 COMPLETE`
-    : `${ballast.cycles} / 2 COMPLETE · RUN ${activeCycle} / 2`;
-  const timingRange = ballastGauge.maximum - ballastGauge.minimum;
+    : `${ballast.cycles} / 2 COMPLETE · RUN ${activeCycle} / 2`);
   const timingPercent = Math.min(100, Math.max(
     0,
-    ((timingRange - approachDepth) / timingRange) * 100,
+    ((ballastDepthRange - approachDepth) / ballastDepthRange) * 100,
   ));
   const windowState = ballast.thrusterWindowOpen
     ? "open"
@@ -625,7 +669,7 @@ function renderBallast() {
         : approachDepth > ballastGauge.thrusterWindowStart
           ? "approaching"
           : "passed";
-  thrusterWindowLabel.textContent = ballast.thrusterWindowOpen
+  setTextContentIfChanged(thrusterWindowLabel, ballast.thrusterWindowOpen
     ? "OPEN · FIRE NOW"
     : windowState === "approaching"
       ? "APPROACHING"
@@ -633,8 +677,8 @@ function renderBallast() {
         ? "WINDOW PASSED"
         : windowState === "unlocked"
           ? "LOCK REQUIRED"
-          : "OFFLINE";
-  thrusterCountdown.textContent = ballast.thrusterWindowOpen
+          : "OFFLINE");
+  setTextContentIfChanged(thrusterCountdown, ballast.thrusterWindowOpen
     ? "WINDOW OPEN · FIRE NOW"
     : windowState === "approaching"
       ? "CRUSH LINE APPROACHING"
@@ -642,10 +686,11 @@ function renderBallast() {
         ? "WINDOW PASSED"
         : windowState === "unlocked"
           ? "NO CHAMBER LOCKED"
-          : "WAIT FOR WINDOW";
-  thrusterWindowTrack.dataset.state = windowState;
-  thrusterWindowTrack.setAttribute("aria-valuenow", String(Math.round(timingPercent)));
-  thrusterWindowTrack.setAttribute(
+          : "WAIT FOR WINDOW");
+  setDataIfChanged(thrusterWindowTrack, "state", windowState);
+  setAttributeIfChanged(thrusterWindowTrack, "aria-valuenow", String(Math.round(timingPercent)));
+  setAttributeIfChanged(
+    thrusterWindowTrack,
     "aria-valuetext",
     `${ballast.thrusterWindowOpen
       ? "Thruster window open"
@@ -655,39 +700,46 @@ function renderBallast() {
           ? "Thruster window passed"
           : windowState === "unlocked"
             ? "No chamber locked; no thruster window"
-            : "Waiting for thruster window"}; crush gap ${Math.max(0, approachDepth).toLocaleString()} m`,
+            : "Waiting for thruster window"}; crush gap ${crushGapText} m`,
   );
-  thrusterWindowMeter.style.width = `${timingPercent}%`;
-  document.querySelector("#chamber-depth-label").textContent = `${ballast.depth.toLocaleString()} M`;
-  document.querySelector("#chamber-depth-current").textContent = `${ballast.depth.toLocaleString()} M`;
-  document.querySelector("#chamber-depth-readout").dataset.motion = ballast.depthMotion;
-  document.querySelector("#chamber-marker").dataset.motion = ballast.depthMotion;
-  document.querySelector("#depth-motion-label").textContent = ballast.depthMotion === "descending"
+  setStylePropertyIfChanged(thrusterWindowMeter, "width", `${timingPercent}%`);
+  setTextContentIfChanged(ballastView.chamberDepthLabel, `${depthText} M`);
+  setTextContentIfChanged(ballastView.chamberDepthCurrent, `${depthText} M`);
+  setDataIfChanged(ballastView.chamberDepthReadout, "motion", ballast.depthMotion);
+  setDataIfChanged(ballastView.chamberMarker, "motion", ballast.depthMotion);
+  setTextContentIfChanged(ballastView.depthMotionLabel, ballast.depthMotion === "descending"
     ? "DESCENDING · FLOODING"
     : ballast.depthMotion === "ascending"
       ? "ASCENDING · VENTING"
-      : "HOLDING DEPTH";
-  document.querySelector("#ballast-flood").dataset.actionState = ballast.depthMotion === "descending" ? "recent" : "idle";
-  document.querySelector("#ballast-vent").dataset.actionState = ballast.depthMotion === "ascending" ? "recent" : "idle";
-  document.querySelector("#chamber-marker").style.setProperty(
+      : "HOLDING DEPTH");
+  setDataIfChanged(ballastView.floodButton, "actionState", ballast.depthMotion === "descending" ? "recent" : "idle");
+  setDataIfChanged(ballastView.ventButton, "actionState", ballast.depthMotion === "ascending" ? "recent" : "idle");
+  setStylePropertyIfChanged(
+    ballastView.chamberMarker,
     "--depth-position",
     `${Math.min(100, Math.max(0, depthPosition))}%`,
   );
-  document.querySelector("#crush-band").style.setProperty(
+  setStylePropertyIfChanged(
+    ballastView.crushBand,
     "--crush-position",
     `${Math.min(100, Math.max(0, crushPosition))}%`,
   );
   const chamberInDangerZone = ballast.depth >= ballast.crushDepth;
-  document.querySelector("#chamber-marker").dataset.zone = chamberInDangerZone ? "danger" : "safe";
-  document.querySelector("#ballast-gauge").setAttribute(
+  setDataIfChanged(ballastView.chamberMarker, "zone", chamberInDangerZone ? "danger" : "safe");
+  setAttributeIfChanged(
+    ballastView.gauge,
     "aria-label",
-    `Chamber depth graph. Chamber at ${ballast.depth.toLocaleString()} meters, ${chamberInDangerZone ? "in the danger zone" : "above the crush line"}. Crush line at ${ballast.crushDepth.toLocaleString()} meters.`,
+    `Chamber depth graph. Chamber at ${depthText} meters, ${chamberInDangerZone ? "in the danger zone" : "above the crush line"}. Crush line at ${crushDepthText} meters.`,
   );
   ballastPuzzle.classList.toggle("ballast-puzzle--cold", ballast.phase === "cold");
-  document.querySelector("#ballast-flood").disabled = ballastComplete;
-  document.querySelector("#ballast-vent").disabled = ballastComplete;
-  document.querySelector("#chamber-lock").disabled = ballastComplete || ballast.chamberLocked || ballast.phase === "cold";
-  thrusterFireButton.disabled = ballastComplete || !ballast.thrusterWindowOpen;
+  setDisabledIfChanged(ballastView.floodButton, ballastComplete);
+  setDisabledIfChanged(ballastView.ventButton, ballastComplete);
+  setDisabledIfChanged(
+    ballastView.chamberLockButton,
+    ballastComplete || ballast.chamberLocked || ballast.phase === "cold",
+  );
+  setDisabledIfChanged(thrusterFireButton, ballastComplete || !ballast.thrusterWindowOpen);
+  return hullPressure;
 }
 
 function isThrusterWindowOpen(approachDepth) {
@@ -698,12 +750,11 @@ function isThrusterWindowOpen(approachDepth) {
 }
 
 function depthToGaugePercent(depth) {
-  const range = ballastGauge.maximum - ballastGauge.minimum;
-  return ((depth - ballastGauge.minimum) / range) * 100;
+  return ((depth - ballastGauge.minimum) / ballastDepthRange) * 100;
 }
 
-function getHullPressure() {
-  const depthLoad = Math.min(100, Math.max(0, depthToGaugePercent(ballast.depth)));
+function getHullPressure(depthLoadPercent = depthToGaugePercent(ballast.depth)) {
+  const depthLoad = Math.min(100, Math.max(0, depthLoadPercent));
   const crushGap = ballast.crushDepth - ballast.depth;
   const crushLoad = ballast.phase === "cold"
     ? Math.min(100, Math.max(
@@ -746,7 +797,7 @@ function moveBallast(direction) {
     : direction > 0
       ? "descending"
       : "ascending";
-  renderBallast();
+  const pressure = renderBallast();
 
   let movementMessage;
   if (ballast.phase === "hot") {
@@ -760,7 +811,6 @@ function moveBallast(direction) {
       ? "Safe depth. Hold above the moving crush line until compression ends."
       : "WARNING — chamber is close to the moving crush line. Vent ballast now.";
   }
-  const pressure = getHullPressure();
   const pressureMessage = ballast.depth === previousDepth
     ? "Depth limit reached; hull pressure is unchanged."
     : direction > 0
@@ -941,12 +991,12 @@ document.querySelectorAll("[data-latch]").forEach((button) => {
   });
 });
 
-document.querySelector("#ballast-flood").addEventListener("click", () => moveBallast(1));
-document.querySelector("#ballast-vent").addEventListener("click", () => moveBallast(-1));
+ballastView.floodButton.addEventListener("click", () => moveBallast(1));
+ballastView.ventButton.addEventListener("click", () => moveBallast(-1));
 soundToggle.addEventListener("click", () => {
   void toggleSound();
 });
-document.querySelector("#chamber-lock").addEventListener("click", () => {
+ballastView.chamberLockButton.addEventListener("click", () => {
   if (ballastComplete) return;
   if (ballast.phase !== "hot" || ballast.chamberLocked) {
     setBallastStatus("The chamber cannot be locked now. Wait for the next HOT opening.");
