@@ -22,6 +22,7 @@ body {
   min-width: 0;
   min-height: 100vh;
   margin: 0;
+  overflow-x: clip;
 }
 
 button,
@@ -46,6 +47,7 @@ a:focus-visible,
   position: relative;
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh;
   flex-direction: column;
   isolation: isolate;
   overflow: hidden;
@@ -2648,20 +2650,37 @@ h2 span {
   }
 }
 
+@media (hover: none) {
+  .sound-toggle:hover:not(:disabled),
+  .start-button:hover,
+  .level-card:hover,
+  .back-button:hover,
+  .puzzle-button:not(:disabled):hover,
+  .latch-button:not(:disabled):hover {
+    transform: none;
+    filter: none;
+  }
+}
+
 @media (max-width: 560px) {
+  .bimetallic-rig {
+    padding: 16px 12px;
+  }
+
   .rig-board {
     min-height: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto 36px 36px;
-    gap: 44px 12px;
-    padding: 16px 10px;
+    grid-template-rows: auto 92px 92px;
+    gap: 16px 10px;
+    padding: 14px 10px 16px;
   }
 
   .thermal-node {
     grid-column: auto;
     min-width: 0;
-    min-height: 124px;
-    padding: 12px 6px;
+    min-height: 132px;
+    gap: 9px;
+    padding: 12px 7px;
   }
 
   .thermal-node[aria-label="Thermal node A"] {
@@ -2674,16 +2693,23 @@ h2 span {
     grid-column: 2;
   }
 
+  .node-temperature {
+    font-size: 11px;
+  }
+
   .thermal-node__controls {
+    display: grid;
     width: 100%;
-    flex-wrap: nowrap;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .thermal-node__controls .puzzle-button {
     min-width: 0;
-    flex: 1 1 0;
-    padding: 6px 3px;
-    font-size: 8px;
+    min-height: 44px;
+    padding: 8px 3px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
   }
 
   .rig-strip {
@@ -2691,9 +2717,10 @@ h2 span {
     right: auto;
     left: auto;
     grid-column: 1 / -1;
-    width: min(60%, 120px);
+    width: min(62%, 144px);
+    margin-bottom: 22px;
     justify-self: center;
-    align-self: center;
+    align-self: end;
   }
 
   .rig-strip--one {
@@ -2720,34 +2747,55 @@ h2 span {
   }
 
   .rig-wire--upper {
-    top: 15.5%;
+    top: 31.25%;
   }
 
   .rig-wire--lower {
-    top: 84.5%;
+    top: 85.25%;
   }
 
   .rig-strip strong {
-    top: -29px;
-    padding: 0 4px;
+    top: -42px;
+    padding: 2px 6px;
     background: rgb(4 16 21 / 96%);
-    font-size: 8px;
+    font-size: 10px;
     transform: translateX(-50%);
+  }
+
+  .rig-feedback {
+    font-size: 10.5px;
+    line-height: 1.55;
   }
 }
 
 @media (max-width: 560px) {
   .abyss {
-    padding: 23px clamp(14px, 5vw, 22px) 19px;
+    padding: max(18px, env(safe-area-inset-top)) clamp(14px, 4.5vw, 20px) max(18px, env(safe-area-inset-bottom));
   }
 
-  .topbar,
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    font-size: 10px;
+  }
+
   .footer {
-    font-size: 8px;
+    font-size: 9px;
   }
 
   .topbar__controls {
-    gap: 8px;
+    margin-left: auto;
+    gap: 10px;
+  }
+
+  .sound-toggle {
+    width: 44px;
+    height: 44px;
+  }
+
+  .sound-toggle svg {
+    width: 19px;
+    height: 19px;
   }
 
   .wordmark {
@@ -2761,23 +2809,64 @@ h2 span {
 
   .intro,
   .level-select {
-    padding: 65px 0 76px;
+    padding: 36px 0 44px;
+  }
+
+  h1 {
+    font-size: clamp(40px, 12vw, 64px);
+    letter-spacing: -0.07em;
+  }
+
+  .intro__copy,
+  .level-select__copy {
+    font-size: 15px;
+    line-height: 1.65;
+  }
+
+  .start-button {
+    min-height: 48px;
+    width: 100%;
+    font-size: 12px;
+  }
+
+  .back-button {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    margin-top: 14px;
+    padding: 10px 4px;
+    font-size: 11px;
   }
 
   .level-card {
-    grid-template-columns: 31px 1fr;
+    grid-template-columns: 34px 1fr;
     gap: 12px;
-    padding: 15px;
+    padding: 16px;
+  }
+
+  .level-card h3 {
+    font-size: 14px;
+  }
+
+  .level-card p {
+    font-size: 13px;
+    line-height: 1.45;
   }
 
   .level-card__depth {
     grid-column: 2;
+    font-size: 11px;
+  }
+
+  .game-screen {
+    padding: 20px 0 24px;
   }
 
   .game-screen__header {
     align-items: start;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
+    margin-bottom: 14px;
   }
 
   .game-screen__back {
@@ -2785,30 +2874,115 @@ h2 span {
   }
 
   .mission-briefing {
-    padding: 23px 17px;
+    padding: 22px 16px;
   }
 
   .mission-briefing .eyebrow {
-    margin-bottom: 17px;
+    margin-bottom: 14px;
+  }
+
+  .mission-briefing__story {
+    margin-bottom: 18px;
+    font-size: 14px;
+    line-height: 1.65;
   }
 
   .mission-briefing__details {
     grid-template-columns: minmax(0, 1fr);
-    gap: 9px;
+    gap: 10px;
+    margin-bottom: 20px;
   }
 
   .mission-briefing__details section {
-    padding: 12px;
+    padding: 12px 13px;
+  }
+
+  .mission-briefing__details h3 {
+    font-size: 10px;
+  }
+
+  .mission-briefing__details p {
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .mission-briefing__actions,
+  .victory-screen__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .mission-briefing__actions .start-button,
+  .victory-screen__actions .start-button {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .mission-briefing__actions .back-button,
+  .victory-screen__return {
+    justify-content: center;
+    margin-top: 0;
+  }
+
+  .victory-screen {
+    margin: 16px auto;
+    padding: 26px 18px;
   }
 
   .game-hud {
     flex-wrap: wrap;
-    font-size: 9px;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 11px 13px;
+    font-size: 10px;
+  }
+
+  .puzzle-panel {
+    padding: 16px 14px;
+  }
+
+  .puzzle-objective {
+    margin-bottom: 16px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .puzzle-objective strong {
+    font-size: 10px;
+  }
+
+  .puzzle-status {
+    font-size: 11.5px;
+    line-height: 1.55;
   }
 
   .strip-control {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .strip-control > p {
+    font-size: 10.5px;
+  }
+
+  .strip-control > div {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .strip-state {
+    font-size: 10.5px;
+  }
+
+  .strip-control .latch-button {
+    min-height: 44px;
+    min-width: 132px;
+    padding: 10px 14px;
+    font-size: 11px;
   }
 
   .rig-heading {
@@ -2818,24 +2992,101 @@ h2 span {
   }
 
   .rig-instructions {
+    font-size: 12px;
     text-align: left;
   }
 
   .ballast-hud {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    font-size: 10px;
+  }
+
+  .ballast-hud .hull-pressure {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .ballast-hud .hull-pressure__track {
+    width: 100%;
+    max-width: none;
+    height: 7px;
+  }
+
+  .chamber-depth-readout {
+    padding: 10px 12px;
+  }
+
+  .chamber-depth-readout > span:first-child,
+  .depth-motion-label {
+    font-size: 10px;
+  }
+
+  .chamber-depth-readout > strong {
+    font-size: 22px;
+  }
+
+  .ballast-gauge {
+    height: 196px;
+  }
+
+  .gauge-label {
+    left: 6px;
     font-size: 9px;
+  }
+
+  .safe-zone,
+  .crush-band {
+    left: 54px;
+  }
+
+  .chamber-marker {
+    left: 54px;
+    width: calc(100% - 54px);
+  }
+
+  .depth-ruler {
+    right: 8px;
+  }
+
+  .safe-zone span,
+  .crush-band span {
+    right: 12px;
+    padding: 4px 6px;
+    font-size: 8.5px;
   }
 
   .ballast-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ballast-controls .puzzle-button {
+    min-height: 54px;
+    padding: 10px 34px 10px 11px;
+    font-size: 10.5px;
+  }
+
+  .ballast-controls .puzzle-button span {
+    font-size: 9.5px;
+  }
+
+  .ballast-controls .latch-button {
+    min-height: 54px;
+    padding: 10px;
+    font-size: 10.5px;
   }
 
   .thruster-timing {
     grid-template-columns: 1fr auto;
+    font-size: 10px;
   }
 
   .thruster-timing__track {
     grid-row: 2;
     grid-column: 1 / -1;
+    height: 7px;
   }
 
   .footer__coordinates {
@@ -2845,7 +3096,27 @@ h2 span {
 
 @media (max-width: 360px) {
   .ballast-controls {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ballast-controls .puzzle-button {
+    padding: 9px 28px 9px 9px;
+    font-size: 9.5px;
+  }
+
+  .ballast-controls .puzzle-button span {
+    font-size: 8.5px;
+  }
+
+  .ballast-controls .latch-button {
+    font-size: 9.5px;
+  }
+
+  .ballast-action::before {
+    right: 7px;
+    width: 16px;
+    height: 16px;
   }
 
   .topbar,
@@ -2855,7 +3126,7 @@ h2 span {
 
   .wordmark {
     gap: 6px;
-    font-size: 9px;
+    font-size: 9.5px;
   }
 
   .topbar__controls {
