@@ -8,6 +8,7 @@ const victoryScreen = document.querySelector("#victory-screen");
 const victoryLevel = document.querySelector("#victory-level");
 const victoryTitle = document.querySelector("#victory-title");
 const victoryMessage = document.querySelector("#victory-message");
+const homeLink = document.querySelector(".wordmark");
 const startButton = document.querySelector("#start-button");
 const titleBackButton = document.querySelector("#back-button");
 const briefingBeginButton = document.querySelector("#briefing-begin");
@@ -366,6 +367,28 @@ function startAmbientCycle() {
   }, ambient.interval);
 }
 
+async function showTitleScreen() {
+  if (navigationTransition) return;
+  clearLevelAdvanceTimer();
+  const visibleScreen = [levelSelect, missionBriefing, gameScreen].find((screen) => !screen.hidden);
+  if (!visibleScreen) {
+    startButton.focus();
+    return;
+  }
+  const transitioned = await transitionScreens(visibleScreen, intro, () => {
+    pendingLevel = null;
+    delete missionBriefing.dataset.entry;
+    stopBallastCycle();
+    stopAmbientCycle();
+    thermalPuzzle.hidden = true;
+    ballastPuzzle.hidden = true;
+    victoryScreen.hidden = true;
+  });
+  if (!transitioned) return;
+  updateAmbientAudio();
+  startButton.focus();
+}
+
 async function showLevelSelect() {
   if (navigationTransition) return;
   clearLevelAdvanceTimer();
@@ -499,8 +522,15 @@ function resetLevelGameplay(levelNumber) {
 
 function showVictoryScreen(message) {
   if (victoryScreen.hidden === false) return;
+  clearLevelAdvanceTimer();
   const advancesAutomatically = activeLevel.number === 1;
   stopAmbientCycle();
+  for (const strip of Object.values(strips)) {
+    if (strip.latchFeedbackTimer !== null) {
+      window.clearTimeout(strip.latchFeedbackTimer);
+      strip.latchFeedbackTimer = null;
+    }
+  }
   gameScreenHeader.hidden = true;
   gameHud.hidden = true;
   bimetallicRig.hidden = true;
@@ -940,7 +970,7 @@ function getHullPressure(depthLoadPercent = depthToGaugePercent(ballast.depth)) 
 }
 
 function moveBallast(direction) {
-  if (ballastComplete) return;
+  if (ballastComplete || navigationTransition) return;
   if (!nodeSettingsAreCorrect()) {
     setBallastStatus("Ballast controls locked. Set Node A HOT and Node B COLD to engage both bimetallic chamber strips.", "failure");
     return;
@@ -1059,7 +1089,20 @@ function failBallastCycle(message) {
   ballast.hull = Math.max(0, ballast.hull - 25);
   ballast.chamberLocked = false;
   ballast.thrusterWindowOpen = false;
-  startHotOpening(`${message} Hull ${ballast.hull}%. Chamber depth is preserved. Adjust ballast and lock during HOT to retry.`);
+  if (ballast.hull === 0) {
+    ballast.hull = 100;
+    ballast.cycles = 0;
+    ballast.depth = 6000;
+    ballast.depthMotion = "steady";
+    ballast.motionHoldUntil = 0;
+    if (prefersReducedMotionQuery.matches) {
+      ballast.visualDepth = 6000;
+      ballast.visualPressureRatio = 0.2;
+    }
+    startHotOpening(`${message} HULL BREACH — structural integrity lost. Emergency surface reset to 6,000 m; complete both cycles to survive.`);
+  } else {
+    startHotOpening(`${message} Hull ${ballast.hull}%. Chamber depth is preserved. Adjust ballast and lock during HOT to retry.`);
+  }
   ballastStatus.dataset.outcome = "failure";
 }
 
@@ -1131,7 +1174,7 @@ function stepBallastFrame(now) {
 }
 
 function fireThrusters() {
-  if (ballastComplete || ballast.phase !== "cold" || !ballast.chamberLocked) return;
+  if (ballastComplete || navigationTransition || ballast.phase !== "cold" || !ballast.chamberLocked) return;
   const windowOpen = isThrusterWindowOpen(ballast.crushDepth - ballast.depth);
   ballast.thrusterWindowOpen = windowOpen;
   if (!windowOpen) {
@@ -1143,6 +1186,11 @@ function fireThrusters() {
   const firedAtDepth = ballast.depth;
   finishBallastCycle(`SUCCESS — thrusters fired at ${firedAtDepth.toLocaleString()} m inside the crush window.`);
 }
+
+homeLink.addEventListener("click", (event) => {
+  event.preventDefault();
+  void showTitleScreen();
+});
 
 startButton.addEventListener("click", async () => {
   const transitioned = await transitionScreens(intro, levelSelect);
@@ -1165,6 +1213,7 @@ levelCards.forEach((card) => {
   card.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
+      if (sound.enabled) playButtonSound();
       launchLevel(card);
     }
   });
@@ -1172,6 +1221,7 @@ levelCards.forEach((card) => {
 
 document.querySelectorAll("[data-thermal-node][data-temperature-step]").forEach((button) => {
   button.addEventListener("click", () => {
+    if (thermalComplete || navigationTransition) return;
     const node = thermalNodes[button.dataset.thermalNode];
     node.value = Math.min(1, Math.max(-1, node.value + Number(button.dataset.temperatureStep)));
     if (activeLevel?.number === 1) {
@@ -1193,6 +1243,7 @@ document.querySelectorAll("[data-thermal-node][data-temperature-step]").forEach(
 
 document.querySelectorAll("[data-latch]").forEach((button) => {
   button.addEventListener("click", () => {
+    if (thermalComplete || navigationTransition) return;
     const strip = strips[button.dataset.latch];
     if (strip.locked) {
       strip.locked = false;
@@ -1222,7 +1273,7 @@ soundToggle.addEventListener("click", () => {
   void toggleSound();
 });
 ballastView.chamberLockButton.addEventListener("click", () => {
-  if (ballastComplete) return;
+  if (ballastComplete || navigationTransition) return;
   if (ballast.phase !== "hot" || ballast.chamberLocked) {
     setBallastStatus("The chamber cannot be locked now. Wait for the next HOT opening.");
     return;

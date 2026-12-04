@@ -491,9 +491,14 @@ h2 span {
 
 .start-button:active,
 .level-card:active,
+.back-button:active,
+.sound-toggle:not(:disabled):active,
 .puzzle-button:not(:disabled):active,
-.latch-button:not(:disabled):active {
-  transform: translateY(1px) scale(0.99);
+.latch-button:not(:disabled):active,
+.latch-button[data-state]:not(:disabled):active,
+.ballast-action:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+  transition-duration: 60ms;
 }
 
 .start-button__arrow {
@@ -1641,6 +1646,7 @@ h2 span {
   font-size: 10px;
   letter-spacing: 0.04em;
   line-height: 1.6;
+  transition: color 160ms ease;
 }
 
 .puzzle-status[data-outcome="success"] {
