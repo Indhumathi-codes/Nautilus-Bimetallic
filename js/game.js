@@ -108,18 +108,26 @@ const strips = {
 };
 const ballast = {
   depth: 6000,
+  visualDepth: 6000,
   crushDepth: 7400,
+  visualCrushDepth: 7400,
   hull: 100,
   cycles: 0,
   phase: "hot",
   depthMotion: "steady",
   pressureState: "nominal",
+  visualPressureRatio: 0.2,
+  floodValveAngle: 0,
+  ventValveAngle: 0,
+  motionHoldUntil: 0,
+  lastFrameTime: 0,
   phaseStartedAt: 0,
   animationFrame: null,
   hotTimer: null,
   chamberLocked: false,
   thrusterWindowOpen: false,
 };
+const prefersReducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 const ballastGauge = {
   minimum: 5600,
   maximum: 7600,
@@ -162,7 +170,7 @@ function fadeOutScreen(screen) {
       resolve();
     };
     screen.addEventListener("animationend", finish);
-    timeoutId = window.setTimeout(finish, 320);
+    timeoutId = window.setTimeout(finish, 180);
   });
 }
 
@@ -191,6 +199,7 @@ function stopBallastCycle() {
     window.clearTimeout(ballast.hotTimer);
     ballast.hotTimer = null;
   }
+  ballast.lastFrameTime = 0;
 }
 
 function stopAmbientCycle() {
@@ -511,7 +520,7 @@ function showVictoryScreen(message) {
   victoryScreen.hidden = false;
   if (advancesAutomatically) {
     victoryTitle.focus();
-    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1450;
+    const delay = prefersReducedMotionQuery.matches ? 0 : 950;
     levelAdvanceTimer = window.setTimeout(() => {
       levelAdvanceTimer = null;
       void advanceToLevelTwo();
@@ -611,7 +620,7 @@ function updateThermalPuzzle() {
     node.label.dataset.temperature = temperature.toLowerCase();
     const nodeElement = node.label.closest(".thermal-node");
     nodeElement.dataset.temperature = temperature.toLowerCase();
-    nodeElement.style.setProperty("--temperature-fill", `${temperatureCelsius}%`);
+    nodeElement.style.setProperty("--temperature-ratio", String(temperatureCelsius / 100));
   }
 
   for (const [stripKey, strip] of Object.entries(strips)) {
@@ -683,9 +692,16 @@ function updateThermalStatus(message = "", outcome = "neutral") {
 
 function resetBallastPuzzle() {
   ballast.depth = 6000;
+  ballast.visualDepth = 6000;
   ballast.depthMotion = "steady";
   ballast.pressureState = "nominal";
   ballast.crushDepth = 7400;
+  ballast.visualCrushDepth = 7400;
+  ballast.visualPressureRatio = 0.2;
+  ballast.floodValveAngle = 0;
+  ballast.ventValveAngle = 0;
+  ballast.motionHoldUntil = 0;
+  ballast.lastFrameTime = 0;
   ballast.hull = 100;
   ballast.cycles = 0;
   ballast.phase = "hot";
@@ -693,6 +709,8 @@ function resetBallastPuzzle() {
   ballast.chamberLocked = false;
   ballast.thrusterWindowOpen = false;
   ballastComplete = false;
+  setStylePropertyIfChanged(ballastView.floodButton, "--valve-rotation", "0deg");
+  setStylePropertyIfChanged(ballastView.ventButton, "--valve-rotation", "0deg");
   startHotOpening(
     `Reach ${ballastGauge.lockMinimum.toLocaleString()}–${ballastGauge.lockMaximum.toLocaleString()} m and lock before HOT expansion ends.`,
   );
@@ -723,16 +741,38 @@ function setDisabledIfChanged(element, disabled) {
   if (element.disabled !== disabled) element.disabled = disabled;
 }
 
+function smoothStepValue(current, target, speed, dt, epsilon) {
+  if (prefersReducedMotionQuery.matches || Math.abs(target - current) <= epsilon) {
+    return target;
+  }
+  const next = current + (target - current) * (1 - Math.exp(-speed * dt));
+  return Math.abs(target - next) <= epsilon ? target : next;
+}
+
+function ensureBallastAnimationLoop() {
+  if (ballast.animationFrame !== null || ballastComplete || activeLevel?.number !== 2) return;
+  ballast.lastFrameTime = 0;
+  ballast.animationFrame = window.requestAnimationFrame(stepBallastFrame);
+}
+
 function renderBallast() {
   const depthPosition = depthToGaugePercent(ballast.depth);
-  const crushPosition = depthToGaugePercent(ballast.crushDepth);
   const approachDepth = ballast.crushDepth - ballast.depth;
   ballast.thrusterWindowOpen = isThrusterWindowOpen(approachDepth);
   const previousPressureState = ballast.pressureState;
   const hullPressure = getHullPressure(depthPosition);
   ballast.pressureState = hullPressure.state;
 
+  const visualDepthRatio = Math.min(1, Math.max(0, depthToGaugePercent(ballast.visualDepth) / 100));
+  const visualCrushRatio = Math.min(1, Math.max(0, depthToGaugePercent(ballast.visualCrushDepth) / 100));
+  const visualApproachDepth = ballast.visualCrushDepth - ballast.visualDepth;
+  const visualTimingRatio = Math.min(1, Math.max(
+    0,
+    (ballastDepthRange - visualApproachDepth) / ballastDepthRange,
+  ));
+
   const depthText = ballast.depth.toLocaleString();
+  const displayDepthText = Math.round(ballast.visualDepth).toLocaleString();
   const crushDepthText = ballast.crushDepth.toLocaleString();
   const crushGapText = Math.max(0, approachDepth).toLocaleString();
   setTextContentIfChanged(gameHudDetail, `CHAMBER ${depthText} M`);
@@ -740,7 +780,11 @@ function renderBallast() {
   setDataIfChanged(gameHudStatus, "integrity", ballast.hull <= 50 ? "critical" : ballast.hull <= 75 ? "strained" : "stable");
   setDataIfChanged(ballastView.hullPressure, "state", hullPressure.state);
   setTextContentIfChanged(ballastView.hullPressureLabel, `${hullPressure.label} · ${hullPressure.percent}%`);
-  setStylePropertyIfChanged(ballastView.hullPressureMeter, "width", `${hullPressure.percent}%`);
+  setStylePropertyIfChanged(
+    ballastView.hullPressureMeter,
+    "--pressure-ratio",
+    ballast.visualPressureRatio.toFixed(4),
+  );
   setAttributeIfChanged(ballastView.hullPressureMeterTrack, "aria-valuenow", String(hullPressure.percent));
   setAttributeIfChanged(
     ballastView.hullPressureMeterTrack,
@@ -816,9 +860,9 @@ function renderBallast() {
             ? "No chamber locked; no thruster window"
             : "Waiting for thruster window"}; crush gap ${crushGapText} m`,
   );
-  setStylePropertyIfChanged(thrusterWindowMeter, "width", `${timingPercent}%`);
-  setTextContentIfChanged(ballastView.chamberDepthLabel, `${depthText} M`);
-  setTextContentIfChanged(ballastView.chamberDepthCurrent, `${depthText} M`);
+  setStylePropertyIfChanged(thrusterWindowMeter, "--timing-ratio", visualTimingRatio.toFixed(4));
+  setTextContentIfChanged(ballastView.chamberDepthLabel, `${displayDepthText} M`);
+  setTextContentIfChanged(ballastView.chamberDepthCurrent, `${displayDepthText} M`);
   setDataIfChanged(ballastView.chamberDepthReadout, "motion", ballast.depthMotion);
   setDataIfChanged(ballastView.chamberMarker, "motion", ballast.depthMotion);
   setTextContentIfChanged(ballastView.depthMotionLabel, ballast.depthMotion === "descending"
@@ -830,13 +874,13 @@ function renderBallast() {
   setDataIfChanged(ballastView.ventButton, "actionState", ballast.depthMotion === "ascending" ? "recent" : "idle");
   setStylePropertyIfChanged(
     ballastView.chamberMarker,
-    "--depth-position",
-    `${Math.min(100, Math.max(0, depthPosition))}%`,
+    "--depth-ratio",
+    visualDepthRatio.toFixed(4),
   );
   setStylePropertyIfChanged(
-    ballastView.crushBand,
-    "--crush-position",
-    `${Math.min(100, Math.max(0, crushPosition))}%`,
+    ballastView.gauge,
+    "--crush-ratio",
+    visualCrushRatio.toFixed(4),
   );
   const chamberInDangerZone = ballast.depth >= ballast.crushDepth;
   setDataIfChanged(ballastView.chamberMarker, "zone", chamberInDangerZone ? "danger" : "safe");
@@ -906,12 +950,28 @@ function moveBallast(direction) {
     ballastGauge.maximum,
     Math.max(ballastGauge.minimum, ballast.depth + direction * 200),
   );
-  ballast.depthMotion = ballast.depth === previousDepth
-    ? "steady"
-    : direction > 0
-      ? "descending"
-      : "ascending";
+  if (ballast.depth === previousDepth) {
+    ballast.depthMotion = "steady";
+    ballast.motionHoldUntil = 0;
+  } else {
+    ballast.depthMotion = direction > 0 ? "descending" : "ascending";
+    ballast.motionHoldUntil = performance.now() + 260;
+    if (direction > 0) {
+      ballast.floodValveAngle += 90;
+      setStylePropertyIfChanged(ballastView.floodButton, "--valve-rotation", `${ballast.floodValveAngle}deg`);
+    } else {
+      ballast.ventValveAngle -= 90;
+      setStylePropertyIfChanged(ballastView.ventButton, "--valve-rotation", `${ballast.ventValveAngle}deg`);
+    }
+    if (prefersReducedMotionQuery.matches) {
+      ballast.visualDepth = ballast.depth;
+      ballast.visualPressureRatio = getHullPressure(depthToGaugePercent(ballast.depth)).percent / 100;
+    }
+  }
   const pressure = renderBallast();
+  if (ballast.depth !== previousDepth || ballast.depthMotion !== "steady") {
+    ensureBallastAnimationLoop();
+  }
 
   let movementMessage;
   if (ballast.phase === "hot") {
@@ -949,6 +1009,13 @@ function startHotOpening(message = `HOT EXPANSION — ${ballastGauge.lockMinimum
   ballast.crushDepth = 7400;
   setBallastStatus(message);
   renderBallast();
+  if (
+    ballast.visualCrushDepth !== ballast.crushDepth
+    || ballast.visualDepth !== ballast.depth
+    || ballast.depthMotion !== "steady"
+  ) {
+    ensureBallastAnimationLoop();
+  }
   ballast.hotTimer = window.setTimeout(startColdCompression, ballastCycleTiming.hotDuration);
 }
 
@@ -957,6 +1024,7 @@ function startColdCompression() {
   ballast.phase = "cold";
   ballast.phaseStartedAt = performance.now();
   ballast.crushDepth = 7400;
+  ballast.visualCrushDepth = 7400;
   ballast.thrusterWindowOpen = false;
   setBallastStatus(
     ballast.chamberLocked
@@ -964,7 +1032,7 @@ function startColdCompression() {
       : "COLD CONTRACTION — the chamber was not locked during HOT expansion. Survive the descent and prepare for the next HOT window.",
   );
   renderBallast();
-  ballast.animationFrame = window.requestAnimationFrame(updateColdCompression);
+  ensureBallastAnimationLoop();
 }
 
 function finishBallastCycle(successMessage) {
@@ -995,30 +1063,71 @@ function failBallastCycle(message) {
   ballastStatus.dataset.outcome = "failure";
 }
 
-function updateColdCompression() {
-  const cycleDuration = ballastCycleTiming.coldDuration;
-  const elapsed = performance.now() - ballast.phaseStartedAt;
-  const progress = Math.min(1, elapsed / cycleDuration);
-  ballast.crushDepth = Math.round(7400 - progress * 1300);
+function stepBallastFrame(now) {
+  const dt = ballast.lastFrameTime ? Math.min(0.05, (now - ballast.lastFrameTime) / 1000) : 0.016;
+  ballast.lastFrameTime = now;
+
+  let coldProgress = 0;
+  if (ballast.phase === "cold") {
+    coldProgress = Math.min(1, (now - ballast.phaseStartedAt) / ballastCycleTiming.coldDuration);
+    const exactCrushDepth = 7400 - coldProgress * 1300;
+    ballast.crushDepth = Math.round(exactCrushDepth);
+    ballast.visualCrushDepth = exactCrushDepth;
+  } else {
+    ballast.visualCrushDepth = smoothStepValue(ballast.visualCrushDepth, ballast.crushDepth, 16, dt, 0.5);
+  }
+
+  ballast.visualDepth = smoothStepValue(ballast.visualDepth, ballast.depth, 22, dt, 0.5);
+  if (
+    ballast.depthMotion !== "steady"
+    && Math.abs(ballast.depth - ballast.visualDepth) <= 0.5
+    && now >= ballast.motionHoldUntil
+  ) {
+    ballast.depthMotion = "steady";
+  }
+
+  const targetPressureRatio = getHullPressure(depthToGaugePercent(ballast.depth)).percent / 100;
+  ballast.visualPressureRatio = smoothStepValue(
+    ballast.visualPressureRatio,
+    targetPressureRatio,
+    20,
+    dt,
+    0.002,
+  );
+
   renderBallast();
-  const crushTouchesChamber = ballast.chamberLocked
-    && ballast.crushDepth <= ballast.depth;
 
-  if (crushTouchesChamber) {
-    failBallastCycle(`FAILURE — the crush zone reached the chamber at ${ballast.depth.toLocaleString()} m before the thrusters fired.`);
-    return;
-  }
+  if (ballast.phase === "cold") {
+    const crushTouchesChamber = ballast.chamberLocked
+      && ballast.crushDepth <= ballast.depth;
 
-  if (progress === 1) {
-    if (ballast.chamberLocked) {
-      failBallastCycle("FAILURE — the thruster window passed without a pulse.");
-    } else {
-      startHotOpening("COLD cycle complete — no chamber was locked. Prepare the ballast for the next HOT window.");
+    if (crushTouchesChamber) {
+      failBallastCycle(`FAILURE — the crush zone reached the chamber at ${ballast.depth.toLocaleString()} m before the thrusters fired.`);
+      return;
     }
-    return;
+
+    if (coldProgress === 1) {
+      if (ballast.chamberLocked) {
+        failBallastCycle("FAILURE — the thruster window passed without a pulse.");
+      } else {
+        startHotOpening("COLD cycle complete — no chamber was locked. Prepare the ballast for the next HOT window.");
+      }
+      return;
+    }
   }
 
-  ballast.animationFrame = window.requestAnimationFrame(updateColdCompression);
+  const needsMoreFrames = ballast.phase === "cold"
+    || ballast.visualDepth !== ballast.depth
+    || ballast.visualCrushDepth !== ballast.crushDepth
+    || Math.abs(ballast.visualPressureRatio - targetPressureRatio) > 0.002
+    || ballast.depthMotion !== "steady";
+
+  if (needsMoreFrames) {
+    ballast.animationFrame = window.requestAnimationFrame(stepBallastFrame);
+  } else {
+    ballast.animationFrame = null;
+    ballast.lastFrameTime = 0;
+  }
 }
 
 function fireThrusters() {
@@ -1093,13 +1202,13 @@ document.querySelectorAll("[data-latch]").forEach((button) => {
     }
     const readinessFailure = stripReadinessFailure(strip);
     if (readinessFailure) {
-      showLatchState(strip, "denied", "open", 1400);
+      showLatchState(strip, "denied", "open", 700);
       setThermalStatus(`LATCH DENIED — ${readinessFailure}`, "failure");
       updateThermalPuzzle();
       return;
     }
     strip.locked = true;
-    showLatchState(strip, "success", "closed", 1000);
+    showLatchState(strip, "success", "closed", 600);
     const stripNumber = strip === strips.one ? "1" : "2";
     const temperature = rigTemperatureCelsius.get(thermalNodes[strip.node].value);
     const angleText = `${strip.target > 0 ? "+" : ""}${strip.target}°`;

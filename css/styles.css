@@ -25,6 +25,12 @@ body {
 }
 
 button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
 a {
   font: inherit;
 }
@@ -106,6 +112,7 @@ a:focus-visible,
   filter: blur(11px);
   clip-path: polygon(43% 0, 57% 0, 100% 100%, 0 100%);
   mix-blend-mode: screen;
+  will-change: transform;
   animation: light-shaft-drift 31s ease-in-out infinite alternate;
 }
 
@@ -200,7 +207,7 @@ a:focus-visible,
   background: rgb(117 216 198 / 5%);
   color: #91aaa4;
   cursor: pointer;
-  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease, transform 130ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sound-toggle svg {
@@ -261,7 +268,7 @@ a:focus-visible,
   width: min(100%, 610px);
   margin: auto;
   padding: 76px 0 92px;
-  animation: surface 800ms ease both;
+  animation: surface 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mission-briefing {
@@ -280,7 +287,7 @@ a:focus-visible,
     inset 0 1px rgb(232 247 225 / 16%),
     inset 0 -2px rgb(0 0 0 / 48%),
     0 18px 48px rgb(0 0 0 / 38%);
-  animation: briefing-arrive 620ms cubic-bezier(0.18, 0.72, 0.22, 1) both;
+  animation: briefing-arrive 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mission-briefing::before,
@@ -306,8 +313,8 @@ a:focus-visible,
   left: -20%;
   width: 140%;
   background: linear-gradient(105deg, transparent 42%, rgb(181 244 215 / 7%) 50%, transparent 58%);
-  transform: translateX(-8%);
-  animation: briefing-light 2.4s ease-out both;
+  transform: translate3d(-8%, 0, 0);
+  animation: briefing-light 1.4s ease-out both;
 }
 
 .mission-briefing > * {
@@ -396,19 +403,17 @@ a:focus-visible,
 
 @keyframes briefing-arrive {
   from {
-    transform: translateY(14px) scale(0.99);
+    transform: translate3d(0, 10px, 0) scale(0.992);
     opacity: 0;
-    filter: blur(3px);
   }
   to {
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
-    filter: blur(0);
   }
 }
 
 @keyframes briefing-light {
-  to { transform: translateX(8%); }
+  to { transform: translate3d(8%, 0, 0); }
 }
 
 .eyebrow {
@@ -472,7 +477,7 @@ h2 span {
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.16em;
-  transition: background 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
+  transition: background-color 140ms ease, color 140ms ease, transform 130ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, filter 140ms ease;
 }
 
 .start-button:hover {
@@ -534,12 +539,8 @@ h2 span {
   background: rgb(5 22 27 / 68%);
   cursor: pointer;
   text-align: left;
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
-  animation: card-arrive 420ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
-}
-
-.level-card:nth-child(2) {
-  animation-delay: 70ms;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 130ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, filter 140ms ease;
+  animation: card-arrive 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .level-card:hover {
@@ -603,7 +604,7 @@ h2 span {
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.12em;
-  transition: color 180ms ease, transform 180ms ease, filter 180ms ease;
+  transition: color 140ms ease, transform 130ms cubic-bezier(0.22, 1, 0.36, 1), filter 140ms ease;
 }
 
 .back-button:hover {
@@ -619,7 +620,7 @@ h2 span {
   min-width: 0;
   margin: auto;
   padding: 38px 0;
-  animation: surface 560ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  animation: surface 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .game-screen::before,
@@ -656,6 +657,7 @@ h2 span {
   background-size: 22px 34px, 14px 22px, 28px 40px, 16px 25px;
   background-position: 3% 82%, 19% 68%, 97% 62%, 84% 20%;
   mix-blend-mode: screen;
+  will-change: transform, opacity;
   animation: gameplay-bubbles 19s linear infinite;
 }
 
@@ -671,17 +673,25 @@ h2 span {
 }
 
 @keyframes gameplay-bubbles {
-  0% { background-position: 3% 86%, 19% 73%, 97% 66%, 84% 24%; }
-  100% { background-position: 8% -18%, 23% -20%, 92% -16%, 89% -27%; }
+  0% {
+    opacity: 0;
+    transform: translate3d(-2%, 8%, 0);
+  }
+  12% {
+    opacity: 0.92;
+  }
+  84% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(3%, -48%, 0);
+  }
 }
 
 .game-screen:not([hidden]) .bimetallic-rig:not([hidden]),
 .game-screen:not([hidden]) .puzzle-panel:not([hidden]) {
-  animation: panel-arrive 480ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
-}
-
-.game-screen:not([hidden]) .puzzle-panel:not([hidden]) {
-  animation-delay: 55ms;
+  animation: panel-arrive 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .game-screen__header {
@@ -720,6 +730,7 @@ h2 span {
   color: var(--teal);
   font-family: var(--mono);
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.1em;
 }
 
@@ -734,7 +745,7 @@ h2 span {
   padding: 5px 9px;
   border: 1px solid rgb(228 163 111 / 28%);
   background: rgb(223 132 78 / 6%);
-  transition: color 350ms ease, border-color 350ms ease, background-color 350ms ease, box-shadow 350ms ease;
+  transition: color 240ms ease, border-color 240ms ease, background-color 240ms ease, box-shadow 240ms ease;
 }
 
 .game-screen:has(.bimetallic-rig:not([hidden])) .ambient-indicator::before {
@@ -744,7 +755,7 @@ h2 span {
   background: #e4a36f;
   box-shadow: 0 0 10px rgb(228 163 111 / 70%);
   content: "";
-  transition: background-color 350ms ease, box-shadow 350ms ease;
+  transition: background-color 240ms ease, box-shadow 240ms ease;
 }
 
 .ambient-indicator strong {
@@ -754,7 +765,7 @@ h2 span {
 
 .game-screen:has(.bimetallic-rig:not([hidden])) .ambient-indicator strong {
   text-shadow: 0 0 10px rgb(228 163 111 / 24%);
-  transition: color 350ms ease, text-shadow 350ms ease;
+  transition: color 240ms ease, text-shadow 240ms ease;
 }
 
 .game-screen:has(.bimetallic-rig:not([hidden])) .ambient-indicator[data-temperature="cold"] {
@@ -794,7 +805,7 @@ h2 span {
     rgb(4 19 24 / 92%);
   box-shadow: 0 18px 70px rgb(0 0 0 / 24%), inset 0 0 36px rgb(117 216 198 / 3%);
   text-align: center;
-  animation: panel-arrive 480ms cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  animation: panel-arrive 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .victory-screen[data-auto-advance="true"] {
@@ -834,7 +845,7 @@ h2 span {
   background: linear-gradient(100deg, transparent, rgb(172 255 222 / 36%), rgb(236 255 229 / 58%), transparent);
   opacity: 0;
   transform: translate3d(-180%, 0, 0) skewX(-17deg);
-  animation: victory-sweep 1.5s ease-in-out infinite;
+  animation: victory-sweep 950ms ease-in-out 1 forwards;
 }
 
 .victory-screen[data-auto-advance="true"] > * {
@@ -988,6 +999,7 @@ h2 span {
     inset 0 0 0 4px rgb(0 0 0 / 18%),
     inset 0 -8px 18px rgb(0 0 0 / 30%),
     0 5px 12px rgb(0 0 0 / 24%);
+  transition: box-shadow 300ms ease;
 }
 
 .rig-board::before,
@@ -1056,7 +1068,7 @@ h2 span {
     inset 0 -2px rgb(0 0 0 / 60%),
     0 5px 10px rgb(0 0 0 / 42%);
   text-align: center;
-  transition: border-color 300ms ease, box-shadow 350ms ease;
+  transition: border-color 200ms ease, box-shadow 220ms ease;
 }
 
 .thermal-node__controls {
@@ -1076,32 +1088,30 @@ h2 span {
   height: 16px;
   border: 2px solid #aebdb0;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 30%, rgb(226 242 222 / 92%) 0 7%, transparent 20%),
-    radial-gradient(circle at 40% 36%, #71877d 0 20%, #263c3a 49%, #0b191d 72%);
+  background-color: #263c3a;
+  background-image:
+    radial-gradient(circle at 34% 30%, rgb(226 242 222 / 92%) 0 7%, transparent 22%),
+    radial-gradient(circle at 40% 36%, rgb(255 255 255 / 24%) 0 22%, rgb(0 0 0 / 32%) 52%, rgb(0 0 0 / 72%) 76%);
   box-shadow:
     0 0 0 2px rgb(8 18 21 / 95%),
     0 1px 5px rgb(0 0 0 / 90%),
     inset 0 1px rgb(244 255 233 / 55%),
     0 0 13px rgb(106 152 139 / 24%);
   content: "";
-  transition: background 300ms ease, border-color 300ms ease, box-shadow 350ms ease, transform 350ms ease;
+  will-change: transform;
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 220ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .thermal-node:has(.node-temperature[data-temperature="hot"])::before {
   border-color: #e4a36f;
-  background:
-    radial-gradient(circle at 34% 30%, #ffd0a0 0 8%, transparent 20%),
-    radial-gradient(circle at 40% 36%, #e49359 0 22%, #923f2d 52%, #361e1b 76%);
+  background-color: #c25537;
   box-shadow: 0 0 0 2px rgb(8 18 21 / 95%), 0 1px 5px rgb(0 0 0 / 90%), 0 0 18px rgb(222 122 67 / 62%);
   transform: scale(1.12);
 }
 
 .thermal-node:has(.node-temperature[data-temperature="cold"])::before {
   border-color: #83cbd2;
-  background:
-    radial-gradient(circle at 34% 30%, #d7ffff 0 8%, transparent 20%),
-    radial-gradient(circle at 40% 36%, #77cfda 0 22%, #225d6d 52%, #112c35 76%);
+  background-color: #2d7d90;
   box-shadow: 0 0 0 2px rgb(8 18 21 / 95%), 0 1px 5px rgb(0 0 0 / 90%), 0 0 18px rgb(87 189 208 / 58%);
   transform: scale(0.92);
 }
@@ -1134,11 +1144,14 @@ h2 span {
 
 .node-heat-meter > span {
   display: block;
-  width: var(--temperature-fill, 50%);
+  width: 100%;
   height: 100%;
   background: var(--heat-color, #9bd6c5);
   box-shadow: 0 0 8px rgb(117 216 198 / 45%);
-  transition: width 550ms cubic-bezier(0.2, 0.75, 0.25, 1), background-color 350ms ease, box-shadow 350ms ease;
+  transform: scaleX(var(--temperature-ratio, 0.5));
+  transform-origin: left;
+  will-change: transform;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease, box-shadow 200ms ease;
 }
 
 .thermal-node[data-temperature="hot"] .node-heat-meter > span {
@@ -1173,8 +1186,9 @@ h2 span {
   color: #c4d2cc;
   font-family: var(--mono);
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
-  transition: color 300ms ease;
+  transition: color 200ms ease;
 }
 
 .node-temperature[data-temperature="hot"] {
@@ -1199,6 +1213,7 @@ h2 span {
   border-top: 1px solid rgb(218 245 225 / 44%);
   background: linear-gradient(180deg, rgb(117 216 198 / 46%), rgb(6 25 27 / 88%));
   box-shadow: 0 1px 3px rgb(0 0 0 / 70%), 0 0 7px rgb(117 216 198 / 28%);
+  transition: box-shadow 220ms ease, opacity 220ms ease;
 }
 
 .rig-wire--upper {
@@ -1241,6 +1256,24 @@ h2 span {
     0 0 0 2px rgb(5 16 19 / 96%),
     0 1px 4px rgb(0 0 0 / 80%),
     inset 0 1px rgb(241 252 230 / 38%);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.rig-strip[data-state="ready"] .rig-strip__terminal {
+  border-color: #9ae0ca;
+  box-shadow:
+    0 0 0 2px rgb(5 16 19 / 96%),
+    0 1px 4px rgb(0 0 0 / 80%),
+    0 0 8px rgb(117 216 198 / 42%);
+}
+
+.rig-strip[data-state="latched"] .rig-strip__terminal {
+  border-color: #b7f5dc;
+  transform: scale(1.08);
+  box-shadow:
+    0 0 0 2px rgb(5 16 19 / 96%),
+    0 1px 4px rgb(0 0 0 / 80%),
+    0 0 10px rgb(141 224 196 / 65%);
 }
 
 .rig-strip__blade {
@@ -1261,18 +1294,22 @@ h2 span {
     inset 0 1px rgb(251 255 232 / 70%),
     inset 0 -1px rgb(8 22 21 / 90%),
     0 0 8px rgb(117 216 198 / 38%);
-  transition: transform 650ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  will-change: transform;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, filter 200ms ease;
 }
 
 .rig-strip__blade::after {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 25%, rgb(255 255 237 / 82%) 48%, transparent 66%);
-  background-size: 220% 100%;
-  background-position: 120% 0;
+  top: 0;
+  bottom: 0;
+  left: -55%;
+  width: 55%;
+  background: linear-gradient(100deg, transparent 15%, rgb(255 255 237 / 82%) 50%, transparent 85%);
   opacity: 0;
+  transform: translate3d(0, 0, 0);
   content: "";
   pointer-events: none;
+  will-change: transform;
 }
 
 .rig-strip[data-state="ready"] .rig-strip__blade {
@@ -1284,12 +1321,12 @@ h2 span {
 }
 
 .rig-strip[data-state="ready"] .rig-strip__blade::after {
-  opacity: 0.8;
-  animation: thermal-sheen 1.9s ease-in-out infinite;
+  opacity: 0.85;
+  animation: thermal-sheen 1.6s ease-in-out infinite;
 }
 
 @keyframes thermal-sheen {
-  to { background-position: -120% 0; }
+  to { transform: translate3d(300%, 0, 0); }
 }
 
 .rig-strip[data-state="latched"] .rig-strip__blade {
@@ -1314,10 +1351,21 @@ h2 span {
   color: #b0c5c0;
   font-family: var(--mono);
   font-size: 9px;
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
   letter-spacing: 0.06em;
   white-space: nowrap;
   transform: translateX(-50%);
+  transition: color 200ms ease, text-shadow 200ms ease;
+}
+
+.rig-strip[data-state="ready"] strong {
+  color: #cdeee4;
+}
+
+.rig-strip[data-state="latched"] strong {
+  color: #a4e7c9;
+  text-shadow: 0 0 8px rgb(141 224 196 / 45%);
 }
 
 .rig-feedback {
@@ -1413,7 +1461,7 @@ h2 span {
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.08em;
-  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease, box-shadow 180ms ease, filter 160ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, filter 140ms ease;
 }
 
 .latch-button {
@@ -1459,13 +1507,14 @@ h2 span {
 .latch-button::after {
   bottom: 3px;
   left: 50%;
-  width: 13px;
+  width: 24px;
   height: 2px;
   border-radius: 2px;
   background: var(--latch-indicator);
   box-shadow: 0 0 4px var(--latch-indicator);
-  transform: translateX(-50%);
-  transition: width 240ms ease, background-color 240ms ease, box-shadow 240ms ease;
+  transform: translateX(-50%) scaleX(0.54);
+  transform-origin: center;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, box-shadow 180ms ease;
 }
 
 .puzzle-button:hover {
@@ -1490,11 +1539,11 @@ h2 span {
 
 .latch-button[data-state] {
   transition:
-    border-color 220ms ease,
-    background-color 220ms ease,
-    color 220ms ease,
-    box-shadow 220ms ease,
-    transform 180ms ease;
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .latch-button[data-state="open"] {
@@ -1524,7 +1573,7 @@ h2 span {
 }
 
 .latch-button[data-state="closed"]::after {
-  width: 19px;
+  transform: translateX(-50%) scaleX(0.79);
   box-shadow: 0 0 7px rgb(131 214 189 / 72%);
 }
 
@@ -1545,7 +1594,7 @@ h2 span {
 }
 
 .latch-button[data-state="success"]::after {
-  width: 24px;
+  transform: translateX(-50%) scaleX(1);
   box-shadow: 0 0 9px rgb(182 255 224 / 90%);
 }
 
@@ -1562,11 +1611,11 @@ h2 span {
     inset 0 -2px rgb(0 0 0 / 56%),
     0 3px 7px rgb(0 0 0 / 36%),
     0 0 12px rgb(239 147 135 / 24%);
-  animation: latch-denied 260ms ease-in-out 2;
+  animation: latch-denied 170ms ease-in-out 2;
 }
 
 .latch-button[data-state="denied"]::after {
-  width: 19px;
+  transform: translateX(-50%) scaleX(0.79);
   box-shadow: 0 0 8px rgb(239 147 135 / 80%);
 }
 
@@ -1643,6 +1692,7 @@ h2 span {
   gap: 12px;
   margin-bottom: 16px;
   color: #a7bbb7;
+  font-variant-numeric: tabular-nums;
 }
 
 .ballast-hud span {
@@ -1695,15 +1745,14 @@ h2 span {
 }
 
 .ballast-hud .hull-pressure__track > span {
-  width: 20%;
+  width: 100%;
   height: 100%;
   background: #8de0c4;
   box-shadow: 0 0 7px rgb(141 224 196 / 50%);
-  transition: width 350ms ease, background-color 250ms ease, box-shadow 250ms ease;
-}
-
-.ballast-puzzle--cold .hull-pressure__track > span {
-  transition-property: background-color, box-shadow;
+  transform: scaleX(var(--pressure-ratio, 0.2));
+  transform-origin: left;
+  will-change: transform;
+  transition: background-color 200ms ease, box-shadow 200ms ease;
 }
 
 .hull-pressure[data-state="rising"] .hull-pressure__track > span {
@@ -1798,15 +1847,14 @@ h2 span {
 
 .thruster-timing__track span {
   display: block;
-  width: 0;
+  width: 100%;
   height: 100%;
   background: linear-gradient(90deg, #76cad0, #e4c487 82%, #f5df9e);
   box-shadow: 0 0 8px rgb(228 196 135 / 60%);
-  transition: width 100ms linear, background-color 180ms ease, box-shadow 180ms ease;
-}
-
-.ballast-puzzle--cold .thruster-timing__track span {
-  transition-property: background-color, box-shadow;
+  transform: scaleX(var(--timing-ratio, 0));
+  transform-origin: left;
+  will-change: transform;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
 }
 
 .thruster-timing__track[data-state="approaching"]::before {
@@ -1891,7 +1939,7 @@ h2 span {
     inset 0 1px rgb(231 246 230 / 13%),
     inset 0 -2px rgb(0 0 0 / 54%),
     0 4px 10px rgb(0 0 0 / 34%);
-  transition: border-color 280ms ease, background 280ms ease, box-shadow 280ms ease;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
 }
 
 .chamber-depth-readout > span:first-child {
@@ -1906,10 +1954,11 @@ h2 span {
   color: #f0d99c;
   font-family: var(--mono);
   font-size: clamp(18px, 3vw, 23px);
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
   letter-spacing: 0.04em;
   text-shadow: 0 0 12px rgb(231 195 119 / 22%);
-  transition: color 260ms ease, text-shadow 260ms ease;
+  transition: color 180ms ease, text-shadow 180ms ease;
 }
 
 .depth-motion-label {
@@ -1917,7 +1966,7 @@ h2 span {
   font-family: var(--mono);
   font-size: 9px;
   letter-spacing: 0.1em;
-  transition: color 220ms ease;
+  transition: color 180ms ease;
 }
 
 .chamber-depth-readout[data-motion="descending"] {
@@ -1945,6 +1994,7 @@ h2 span {
 .ballast-gauge {
   position: relative;
   height: 190px;
+  container-type: size;
   overflow: hidden;
   border: 2px solid rgb(144 175 164 / 54%);
   background:
@@ -2035,16 +2085,23 @@ h2 span {
 .safe-zone {
   position: absolute;
   z-index: 0;
-  top: 0;
-  right: 0;
-  left: 14%;
-  height: var(--crush-position, 90%);
+  inset: 0 0 0 14%;
   overflow: hidden;
+  pointer-events: none;
+}
+
+.safe-zone::before {
+  position: absolute;
+  inset: 0;
   border-bottom: 1px solid rgb(117 216 198 / 30%);
   background:
     linear-gradient(180deg, rgb(49 126 116 / 17%), rgb(29 86 82 / 8%)),
     repeating-linear-gradient(0deg, transparent 0 35px, rgb(117 216 198 / 5%) 35px 36px);
-  transition: height 90ms linear, border-color 220ms ease;
+  transform: scaleY(var(--crush-ratio, 0.9));
+  transform-origin: top;
+  will-change: transform;
+  transition: border-color 220ms ease;
+  content: "";
   pointer-events: none;
 }
 
@@ -2065,38 +2122,42 @@ h2 span {
 .crush-band {
   position: absolute;
   z-index: 1;
-  top: var(--crush-position, 90%);
+  top: 0;
   right: 0;
-  bottom: 0;
   left: 14%;
+  height: 100%;
   isolation: isolate;
+  clip-path: inset(-24px 0 0 0);
   border-top: 3px solid #ed796b;
   background:
     linear-gradient(180deg, rgb(178 58 54 / 38%), rgb(115 31 39 / 58%)),
     repeating-linear-gradient(135deg, transparent 0 13px, rgb(255 148 132 / 10%) 13px 15px);
   box-shadow: 0 -3px 12px rgb(237 121 107 / 48%);
-  transition: top 90ms linear, border-color 220ms ease, box-shadow 220ms ease;
+  transform: translate3d(0, calc(var(--crush-ratio, 0.9) * 100cqh), 0);
+  will-change: transform;
+  transition: border-color 220ms ease, box-shadow 220ms ease;
   pointer-events: none;
 }
 
 .crush-band::before {
   position: absolute;
   z-index: -1;
-  inset: 0;
+  inset: 0 -24px;
   background: repeating-linear-gradient(
     135deg,
     transparent 0 13px,
     rgb(255 148 132 / 13%) 13px 16px
   );
-  background-size: 32px 32px;
   content: "";
-  animation: crush-hazard-flow 1.2s linear infinite;
+  will-change: transform;
+  animation: crush-hazard-flow 1.1s linear infinite;
 }
 
 .crush-band span {
   position: absolute;
-  top: 8px;
+  top: auto;
   right: 10px;
+  bottom: 8px;
   padding: 5px 8px;
   border: 1px solid rgb(255 136 117 / 64%);
   background: rgb(48 13 19 / 82%);
@@ -2106,27 +2167,24 @@ h2 span {
   letter-spacing: 0.12em;
   text-shadow: 0 0 8px rgb(255 136 117 / 42%);
   box-shadow: 0 0 12px rgb(216 85 76 / 20%);
+  transform: translate3d(0, calc(-1 * var(--crush-ratio, 0.9) * 100cqh), 0);
+  will-change: transform;
 }
 
 .ballast-puzzle--cold .crush-band {
   animation: crush-warning 1s ease-in-out infinite alternate;
-  transition-property: border-color, box-shadow;
-}
-
-.ballast-puzzle--cold .safe-zone {
-  transition-property: border-color;
 }
 
 .chamber-marker {
   position: absolute;
   z-index: 2;
-  top: var(--depth-position, 20%);
+  top: 0;
   left: 14%;
   display: flex;
   width: 86%;
   align-items: center;
-  transform: translateY(-50%);
-  transition: top 520ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  transform: translate3d(0, calc(var(--depth-ratio, 0.2) * 100cqh - 50%), 0);
+  will-change: transform;
 }
 
 .chamber-marker::before {
@@ -2137,7 +2195,7 @@ h2 span {
   background: #132d2e;
   box-shadow: 0 0 12px rgb(231 195 119 / 55%);
   content: "";
-  transition: border-color 260ms ease, box-shadow 260ms ease, background-color 260ms ease;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
 }
 
 .chamber-marker span {
@@ -2148,8 +2206,9 @@ h2 span {
   color: #f0d99c;
   font-family: var(--mono);
   font-size: 9px;
+  font-variant-numeric: tabular-nums;
   text-shadow: 0 0 8px rgb(231 195 119 / 24%);
-  transition: border-color 260ms ease, color 260ms ease, box-shadow 260ms ease;
+  transition: border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
 .chamber-marker[data-zone="danger"]::before {
@@ -2166,24 +2225,24 @@ h2 span {
   text-shadow: 0 0 9px rgb(255 136 117 / 45%);
 }
 
-.ballast-gauge:has(.chamber-marker[data-motion="descending"]) .chamber-marker::before {
+.chamber-marker[data-motion="descending"]::before {
   border-color: #e4a36f;
   background: #4a3027;
   box-shadow: 0 0 16px rgb(228 163 111 / 78%);
 }
 
-.ballast-gauge:has(.chamber-marker[data-motion="descending"]) .chamber-marker span {
+.chamber-marker[data-motion="descending"] span {
   border-color: rgb(228 163 111 / 65%);
   color: #f0ad79;
 }
 
-.ballast-gauge:has(.chamber-marker[data-motion="ascending"]) .chamber-marker::before {
+.chamber-marker[data-motion="ascending"]::before {
   border-color: #83cbd2;
   background: #173c43;
   box-shadow: 0 0 16px rgb(87 189 208 / 78%);
 }
 
-.ballast-gauge:has(.chamber-marker[data-motion="ascending"]) .chamber-marker span {
+.chamber-marker[data-motion="ascending"] span {
   border-color: rgb(131 203 210 / 65%);
   color: #8bd1da;
 }
@@ -2212,7 +2271,7 @@ h2 span {
     inset 0 1px rgb(240 252 231 / 20%),
     inset 0 -2px rgb(0 0 0 / 52%),
     0 3px 7px rgb(0 0 0 / 34%);
-  transition: border-color 220ms ease, background-color 220ms ease, color 220ms ease, box-shadow 220ms ease, transform 180ms ease;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ballast-action::before {
@@ -2236,8 +2295,9 @@ h2 span {
     0 0 7px var(--valve-glow);
   content: "";
   pointer-events: none;
-  transform: translateY(-50%) rotate(0deg);
-  transition: transform 420ms cubic-bezier(0.2, 0.75, 0.25, 1), box-shadow 220ms ease;
+  transform: translateY(-50%) rotate(var(--valve-rotation, 0deg));
+  will-change: transform;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
 }
 
 .ballast-action--flood {
@@ -2251,7 +2311,7 @@ h2 span {
 .ballast-action__arrow {
   display: inline-block;
   margin-right: 7px;
-  transition: transform 220ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ballast-action--flood .ballast-action__arrow {
@@ -2270,10 +2330,6 @@ h2 span {
   transform: translateY(-1px);
 }
 
-.ballast-action--flood[data-action-state="recent"]::before {
-  transform: translateY(-50%) rotate(72deg);
-}
-
 .ballast-action--flood[data-action-state="recent"] .ballast-action__arrow {
   transform: translateY(2px);
 }
@@ -2284,10 +2340,6 @@ h2 span {
   border-color: #83cbd2;
   box-shadow: inset 0 0 16px rgb(87 189 208 / 8%), 0 0 10px rgb(87 189 208 / 12%);
   transform: translateY(-1px);
-}
-
-.ballast-action--vent[data-action-state="recent"]::before {
-  transform: translateY(-50%) rotate(-72deg);
 }
 
 .ballast-action--vent[data-action-state="recent"] .ballast-action__arrow {
@@ -2305,8 +2357,9 @@ h2 span {
   .chamber-marker,
   .chamber-marker::before,
   .chamber-marker span,
-  .safe-zone,
+  .safe-zone::before,
   .ballast-action,
+  .ballast-action::before,
   .ballast-action__arrow {
     transition-duration: 0.01ms;
   }
@@ -2345,11 +2398,6 @@ h2 span {
   white-space: normal;
 }
 
-.crush-band span {
-  top: auto;
-  bottom: 8px;
-}
-
 .ballast-gauge:has(.chamber-marker[data-zone="danger"]) .crush-band span {
   display: none;
 }
@@ -2384,7 +2432,7 @@ h2 span {
 
 @keyframes crush-hazard-flow {
   to {
-    background-position: 32px 0;
+    transform: translate3d(22.627px, 0, 0);
   }
 }
 
@@ -2503,12 +2551,14 @@ h2 span {
 }
 
 .particles--one {
+  will-change: transform;
   animation: particle-drift-one 38s ease-in-out infinite alternate;
 }
 
 .particles--two {
   transform: translateY(28px) scale(1.3);
   opacity: 0.45;
+  will-change: transform;
   animation: particle-drift-two 46s ease-in-out infinite alternate;
   background-image:
     radial-gradient(3px 3px at 12% 54%, rgb(216 244 230 / 54%) 50%, transparent 100%),
@@ -2552,48 +2602,48 @@ h2 span {
 
 @keyframes surface {
   from {
-    transform: translateY(10px);
+    transform: translate3d(0, 8px, 0);
     opacity: 0;
   }
 
   to {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
     opacity: 1;
   }
 }
 
 @keyframes panel-arrive {
   from {
-    transform: translateY(9px) scale(0.99);
+    transform: translate3d(0, 7px, 0) scale(0.992);
     opacity: 0;
   }
 
   to {
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
     opacity: 1;
   }
 }
 
 @keyframes card-arrive {
   from {
-    transform: translateY(7px);
+    transform: translate3d(0, 6px, 0);
     opacity: 0;
   }
 
   to {
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
     opacity: 1;
   }
 }
 
 .screen-exiting {
   pointer-events: none;
-  animation: screen-depart 240ms ease both !important;
+  animation: screen-depart 140ms cubic-bezier(0.4, 0, 1, 1) both !important;
 }
 
 @keyframes screen-depart {
   to {
-    transform: translateY(-7px);
+    transform: translate3d(0, -6px, 0);
     opacity: 0;
   }
 }
